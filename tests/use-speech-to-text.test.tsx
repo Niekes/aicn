@@ -14,10 +14,10 @@ async function load() {
 }
 
 // A hook whose engine is loaded, ready for a dictation.
-async function ready(onFinal = vi.fn()) {
+async function ready(onFinal = vi.fn(), live = true) {
   const { useSpeechToText } = await load()
   const hook = renderHook(() => useSpeechToText({ onFinal }))
-  FakeWorker.last.reply({ type: "probe", supported: true, cached: true })
+  FakeWorker.last.reply({ type: "probe", supported: true, cached: true, live, size: 670488135 })
   await act(async () => hook.result.current.start())
   FakeWorker.last.reply({ type: "ready" })
   await act(async () => {})
@@ -57,14 +57,14 @@ describe("useSpeechToText", () => {
     const { result } = renderHook(() => useSpeechToText({ onFinal: () => {} }))
     expect(result.current.status).toBe("checking")
 
-    FakeWorker.last.reply({ type: "probe", supported: false, cached: false })
+    FakeWorker.last.reply({ type: "probe", supported: false, cached: false, live: true })
     expect(result.current.status).toBe("unsupported")
   })
 
   it("downloads the model only once asked to, and reports how far it got", async () => {
     const { useSpeechToText } = await load()
     const { result } = renderHook(() => useSpeechToText({ onFinal: () => {} }))
-    FakeWorker.last.reply({ type: "probe", supported: true, cached: false })
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: false, live: true })
     expect(result.current.status).toBe("not-downloaded")
     expect(FakeWorker.last.sent.map((m) => m.type)).toEqual(["probe"])
 
@@ -101,6 +101,23 @@ describe("useSpeechToText", () => {
     worker.reply({ type: "text", id: last.id, text: "Hello world.", words: [] })
     expect(onFinal).toHaveBeenCalledWith("Hello world.")
     expect(result.current).toMatchObject({ status: "ready", liveText: "" })
+    vi.useRealTimers()
+  })
+
+  it("on the CPU, transcribes once, when the dictation stops", async () => {
+    vi.useFakeTimers()
+    const { result, onFinal, worker } = await ready(vi.fn(), false)
+    expect(result.current).toMatchObject({ live: false, downloadSize: 670488135 })
+
+    act(() => FakeNode.last.speak(3))
+    act(() => vi.advanceTimersByTime(3000))
+    expect(worker.sent.map((m) => m.type)).toEqual(["probe", "load"])
+
+    act(() => result.current.stop())
+    const last = worker.sent.at(-1)!
+    expect((last.audio as Float32Array).length).toBe(16000 * 3)
+    worker.reply({ type: "text", id: last.id, text: "Hello world.", words: [] })
+    expect(onFinal).toHaveBeenCalledWith("Hello world.")
     vi.useRealTimers()
   })
 
@@ -203,7 +220,7 @@ describe("useSpeechToText", () => {
   it("reports an engine that failed to load", async () => {
     const { useSpeechToText } = await load()
     const { result } = renderHook(() => useSpeechToText({ onFinal: () => {} }))
-    FakeWorker.last.reply({ type: "probe", supported: true, cached: false })
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: false, live: true })
     act(() => result.current.download())
     FakeWorker.last.reply({ type: "error", message: "No GPU memory." })
     expect(result.current).toMatchObject({ status: "not-downloaded", error: "No GPU memory." })
@@ -234,7 +251,7 @@ describe("useSpeechToText", () => {
     act(() => result.current.start())
     expect(FakeWorker.last.sent.map((m) => m.type)).toEqual(["probe"])
 
-    FakeWorker.last.reply({ type: "probe", supported: true, cached: true })
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: true, live: true })
     act(() => result.current.start())
     act(() => result.current.start())
     act(() => result.current.stop())
@@ -271,7 +288,7 @@ describe("useSpeechToText", () => {
   it("lets the reader try again after a failed download", async () => {
     const { useSpeechToText } = await load()
     const { result } = renderHook(() => useSpeechToText({ onFinal: () => {} }))
-    FakeWorker.last.reply({ type: "probe", supported: true, cached: false })
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: false, live: true })
     act(() => result.current.download())
     FakeWorker.last.reply({ type: "error", message: "Network error." })
     expect(result.current).toMatchObject({ status: "not-downloaded", error: "Network error." })
@@ -279,7 +296,10 @@ describe("useSpeechToText", () => {
 })
 
 // A hook that may fall back to the browser's own speech recognition.
-async function fallback(probe = { supported: false, cached: false }, onFinal = vi.fn()) {
+async function fallback(
+  probe = { supported: false, cached: false, live: true },
+  onFinal = vi.fn()
+) {
   const { useSpeechToText } = await load()
   const hook = renderHook(() => useSpeechToText({ onFinal, browserFallback: true }))
   FakeWorker.last.reply({ type: "probe", ...probe })
@@ -396,7 +416,7 @@ describe("useSpeechToText with the browser fallback", () => {
   })
 
   it("keeps the engine wherever it runs", async () => {
-    const { result } = await fallback({ supported: true, cached: false })
+    const { result } = await fallback({ supported: true, cached: false, live: true })
     expect(result.current.status).toBe("not-downloaded")
   })
 
@@ -410,7 +430,7 @@ describe("useSpeechToText with the browser fallback", () => {
     const { result } = await ready()
     const other = renderHook(() => useOther())
     act(() => result.current.cancel())
-    FakeWorker.last.reply({ type: "probe", supported: false, cached: false })
+    FakeWorker.last.reply({ type: "probe", supported: false, cached: false, live: true })
     expect(other.result.current.status).toBe("unsupported")
     act(() => other.result.current.start())
     expect(other.result.current.status).toBe("unsupported")

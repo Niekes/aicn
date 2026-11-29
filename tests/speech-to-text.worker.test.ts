@@ -49,6 +49,9 @@ const browser = (features: string[]) => ({
 const KEY = (file: string) =>
   `hf-ysdede/parakeet-tdt-0.6b-v3-onnx-e5356bf6e24bdb7a269536b0e9e7869bc034b893--${file}`
 const ALL = ["encoder-model.fp16.onnx", "decoder_joint-model.int8.onnx", "vocab.txt"].map(KEY)
+const CPU = ["encoder-model.int8.onnx", "decoder_joint-model.int8.onnx", "vocab.txt"].map(KEY)
+const GPU_SIZE = 1257264588
+const CPU_SIZE = 670488135
 
 async function send(data: object) {
   scope.onmessage?.({ data })
@@ -74,31 +77,57 @@ afterEach(() => {
 describe("the speech-to-text worker", () => {
   it("finds the engine runnable and its model cached", async () => {
     expect(await send({ type: "probe" })).toEqual([
-      { type: "probe", supported: true, cached: true },
+      { type: "probe", supported: true, cached: true, size: GPU_SIZE, live: true },
     ])
   })
 
   it("finds a model that is not cached yet", async () => {
     vi.stubGlobal("indexedDB", fakeIndexedDB(ALL.slice(1)))
     expect(await send({ type: "probe" })).toEqual([
-      { type: "probe", supported: true, cached: false },
+      { type: "probe", supported: true, cached: false, size: GPU_SIZE, live: true },
     ])
     vi.stubGlobal("indexedDB", fakeIndexedDB(ALL, true))
     expect(await send({ type: "probe" })).toEqual([
-      { type: "probe", supported: true, cached: false },
+      { type: "probe", supported: true, cached: false, size: GPU_SIZE, live: true },
+    ])
+  })
+
+  it("finds no engine on a phone or a tablet", async () => {
+    expect(await send({ type: "probe", mobile: true })).toEqual([
+      { type: "probe", supported: false, cached: false, size: GPU_SIZE, live: true },
     ])
   })
 
   it.each([
-    ["a GPU without 16-bit floats", browser([]), false],
-    ["a phone or a tablet", browser(["shader-f16"]), true],
-    ["a browser without WebGPU", {}, false],
-    ["a GPU it cannot get", { gpu: { requestAdapter: async () => null } }, false],
-  ])("finds no engine on %s", async (_, agent, mobile) => {
+    ["a GPU without 16-bit floats", browser([])],
+    ["a browser without WebGPU", {}],
+    ["a GPU it cannot get", { gpu: { requestAdapter: async () => null } }],
+  ])("runs the engine on the CPU, without live text, on %s", async (_, agent) => {
     vi.stubGlobal("navigator", agent)
-    expect(await send({ type: "probe", mobile })).toEqual([
-      { type: "probe", supported: false, cached: false },
+    expect(await send({ type: "probe" })).toEqual([
+      { type: "probe", supported: true, cached: false, size: CPU_SIZE, live: false },
     ])
+    vi.stubGlobal("indexedDB", fakeIndexedDB(CPU))
+    expect(await send({ type: "probe" })).toEqual([
+      { type: "probe", supported: true, cached: true, size: CPU_SIZE, live: false },
+    ])
+  })
+
+  it("loads the int8 encoder on WASM for the CPU", async () => {
+    vi.stubGlobal("navigator", browser([]))
+    await send({ type: "probe" })
+    fromHub.mockImplementation(async (_repo, options) => {
+      options.progress({ file: "encoder-model.int8.onnx", loaded: CPU_SIZE / 4, total: 0 })
+      return { transcribe }
+    })
+    expect(await send({ type: "load" })).toEqual([
+      { type: "progress", progress: 0.25 },
+      { type: "ready" },
+    ])
+    expect(fromHub).toHaveBeenCalledWith(
+      "ysdede/parakeet-tdt-0.6b-v3-onnx",
+      expect.objectContaining({ backend: "wasm", encoderQuant: "int8", decoderQuant: "int8" })
+    )
   })
 
   it("loads the pinned model, reports the download and warms it up", async () => {

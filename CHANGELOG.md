@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The engine runs on the CPU where WebGPU with `shader-f16` is missing: an
+  8-bit encoder of 0.7 GB on WebAssembly, in Chrome, Edge, Safari and Firefox
+  on the desktop (ADR-0008). There is no live text there; the text comes when
+  the dictation stops. `useSpeechToText` returns `live` and `downloadSize`.
+
+### Changed
+
+- The registry is renamed `aicn`, local-first AI components for shadcn/ui.
+  Install with `npx shadcn add niekes/aicn/<item>`; the docs move to
+  <https://niekes.github.io/aicn>. GitHub redirects the old repository, not
+  the old docs.
+- Every component runs on the device in the current Chrome, Edge, Safari and
+  Firefox on the desktop (ADR-0007); the end-to-end test runs in all four.
+
 ## [0.2.0] - 2026-11-26
 
 ### Added

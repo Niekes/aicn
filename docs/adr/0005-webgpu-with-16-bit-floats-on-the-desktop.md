@@ -1,5 +1,7 @@
 # WebGPU with 16-bit floats on the desktop
 
+Status: the "no WASM fallback" part is superseded by [ADR-0008](0008-the-cpu-fallback-on-wasm.md).
+
 Context: ADR-0004 let only Chromium run the engine. On an Apple M5, Safari
 27.2 and Firefox 161 expose WebGPU with `shader-f16` as Chrome does, and
 Firefox loads the fp16 encoder with `webgpu-hybrid` and transcribes as

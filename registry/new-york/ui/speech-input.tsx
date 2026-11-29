@@ -38,14 +38,16 @@ export type SpeechInputProps = Omit<ComponentProps<"textarea">, "value" | "onCha
 }
 
 const NOTICE: Partial<Record<SpeechToTextStatus, string>> = {
-  unsupported:
-    "Speech input needs a desktop computer whose browser runs WebGPU with 16-bit floats.",
+  unsupported: "Speech input needs a desktop computer.",
   "browser-fallback":
     "Dictation uses this browser's speech recognition: the audio may leave this device.",
   loading: "Loading the speech model…",
   recording: "Listening… Click the microphone to stop, press Escape to cancel.",
   finishing: "Transcribing…",
 }
+// On the CPU the text comes once, when the dictation stops (ADR-0008).
+const RECORDING_WITHOUT_LIVE_TEXT =
+  "Listening… The text comes when you stop: click the microphone, or press Escape to cancel."
 
 // The mic starts a dictation in these states, and stops one while recording.
 const MIC_ON = new Set<SpeechToTextStatus>([
@@ -57,16 +59,19 @@ const MIC_ON = new Set<SpeechToTextStatus>([
 ])
 
 function DownloadPrompt({
+  size,
   onConfirm,
   onDismiss,
 }: {
+  size: number
   onConfirm: () => void
   onDismiss: () => void
 }) {
   return (
     <div data-slot="speech-input-download" className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">
-        Enable speech recognition? The model (~1.3 GB) downloads once and stays in this browser.
+        Enable speech recognition? The model (~{(size / 1e9).toFixed(1)} GB) downloads once and
+        stays in this browser.
       </span>
       <Button size="sm" onClick={onConfirm}>
         Download
@@ -121,14 +126,16 @@ function Status({
   status,
   error,
   browser,
+  live,
 }: {
   status: SpeechToTextStatus
   error?: string
   browser: boolean
+  live: boolean
 }) {
+  const notice = status === "recording" && !live ? RECORDING_WITHOUT_LIVE_TEXT : NOTICE[status]
   // While the browser's speech recognition listens, the reader still sees where the audio may go.
-  const message =
-    error ?? (browser ? `${NOTICE[status]} ${NOTICE["browser-fallback"]}` : NOTICE[status])
+  const message = error ?? (browser ? `${notice} ${NOTICE["browser-fallback"]}` : notice)
   return message ? (
     <p
       data-slot="speech-input-status"
@@ -227,6 +234,7 @@ export function SpeechInput({
       </div>
       {asking && status === "not-downloaded" ? (
         <DownloadPrompt
+          size={speech.downloadSize}
           onConfirm={() => {
             setAsking(false)
             speech.download()
@@ -236,7 +244,7 @@ export function SpeechInput({
       ) : status === "downloading" ? (
         <DownloadProgress progress={speech.progress} />
       ) : (
-        <Status status={status} error={speech.error} browser={viaBrowser} />
+        <Status status={status} error={speech.error} browser={viaBrowser} live={speech.live} />
       )}
     </div>
   )

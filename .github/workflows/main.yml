@@ -76,8 +76,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      # The demo page in Chrome, a WAV file for the microphone, no model.
+      - run: pnpm exec playwright install --with-deps chromium msedge firefox webkit
+      # Firefox and WebKit need a sound server for their audio clock; it falls back to a null sink.
+      - run: sudo apt-get install -y pulseaudio && pulseaudio -D --exit-idle-time=-1
+      # The demo page in Chrome, Edge, Firefox and WebKit (ADR-0007), a fake microphone, no model.
       - run: pnpm test:e2e
 
   build:

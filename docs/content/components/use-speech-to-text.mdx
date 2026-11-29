@@ -19,7 +19,7 @@ import UseSpeechToTextDemo from "@/docs/examples/use-speech-to-text-demo"
 <Tabs items={["CLI", "Manual"]}>
   <Tab value="CLI">
     ```package-install
-    npx shadcn@latest add niekes/browser-ai/use-speech-to-text
+    npx shadcn@latest add niekes/aicn/use-speech-to-text
     ```
   </Tab>
   <Tab value="Manual">
@@ -49,7 +49,7 @@ const speech = useSpeechToText({ onFinal: (text) => append(text) })
 | Status             | Means                                                                                                                                                              |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `checking`         | The worker looks at the browser and its cache.                                                                                                                     |
-| `unsupported`      | The browser cannot run the model: no WebGPU with 16-bit floats, or a phone or a tablet.                                                                            |
+| `unsupported`      | The browser cannot run the model: a phone or a tablet.                                                                                                             |
 | `browser-fallback` | The model cannot run, and with `browserFallback` the browser's speech recognition takes the dictation: `start()` records. Say that the audio may leave the device. |
 | `not-downloaded`   | The model needs a download: ask, then call `download()`.                                                                                                           |
 | `downloading`      | The model downloads; `progress` goes from 0 to 1.                                                                                                                  |
@@ -57,10 +57,12 @@ const speech = useSpeechToText({ onFinal: (text) => append(text) })
 | `loading`          | The model loads from the cache.                                                                                                                                    |
 | `ready`            | `start()` records.                                                                                                                                                 |
 | `busy`             | Another input dictates.                                                                                                                                            |
-| `recording`        | This hook dictates; `liveText` shows what was said so far.                                                                                                         |
+| `recording`        | This hook dictates; `liveText` shows what was said so far, if `live`. On the CPU it is not: the text comes when the dictation stops.                               |
 | `finishing`        | The last pass runs; `onFinal` receives the final text.                                                                                                             |
 
 `browserFallback: true` turns on the [browser fallback](/docs/how-it-works#the-browser-fallback): where the model cannot run, the browser's own speech recognition dictates, and the audio may leave the device. It is off by default.
+
+`live` says whether the text shows while the user speaks: on the CPU it does not, and the text comes when the dictation stops - say so while recording. `downloadSize` is the size of the model download in bytes, to name before `download()`: about 1.3 GB for the GPU, 0.7 GB for the CPU.
 
 `error` names what went wrong last - a download that broke off, a microphone the browser refused - while the status goes back to where the reader can try again.
 

@@ -44,7 +44,7 @@ push a version tag by hand.
 
 ## The registry template
 
-`browser-ai` is a shadcn registry: its files are copied into other projects.
+`aicn` is a shadcn registry: its files are copied into other projects.
 Its template is enforced by `pnpm lint`, which runs in CI, in the Git
 pre-commit hook and in the agent hooks above.
 
@@ -53,7 +53,7 @@ pnpm verify          # the whole gate: lint and coverage
 pnpm lint            # format, lint, template, fallow
 pnpm lint:template   # naming and shape conventions
 pnpm lint:fallow     # layering, dead code, test coverage, duplication, health >= 98
-pnpm test:e2e        # the demo page in Chrome, a WAV file for the microphone
+pnpm test:e2e        # the demo page in Chrome, Edge, Firefox and WebKit
 ```
 
 ### Health and coverage
@@ -75,8 +75,9 @@ The tests drive the registry the way a page does. jsdom has no worker, no
 audio and no microphone: `tests/fakes.ts` stands in for them - `FakeWorker`
 answers the messages of the worker, `FakeNode` speaks samples into the
 recorder. The worker itself is tested with `parakeet.js` mocked. No real
-model runs in CI; the Playwright test feeds `e2e/hello.wav` as the
-microphone and answers with a fake worker.
+model runs in CI; the Playwright test dictates into the demo in Chrome,
+Edge, Firefox and WebKit (ADR-0007) and answers with a fake worker. Chrome
+and Edge hear `e2e/hello.wav`, Firefox and WebKit their own fake microphone.
 
 ### The layers
 
@@ -110,6 +111,12 @@ The rules that `scripts/check-template.mjs` enforces:
   `main` and pinned to `#v<version>` only in the release commit;
 - every npm dependency of an item names the range `package.json` gives it.
 
+### Every browser
+
+**Every component runs on the device in the current Chrome, Edge, Safari
+and Firefox on the desktop** (ADR-0007). Elsewhere it stays a plain control
+and says why. A component that cannot do that does not join the registry.
+
 ### Speech input
 
 The terms are in `GLOSSARY.md` (dictation, live text, final text, model
@@ -125,9 +132,11 @@ download, engine, browser fallback) and the decisions in `docs/adr/`.
   `progress`, `ready`, `text`, `error` out.
 - **Live text** (ADR-0002): a pass over the whole dictation about every
   second; past a minute the older words freeze.
-- **The download is confirmed** (ADR-0003); **desktop browsers with WebGPU
-  and `shader-f16`** (ADR-0005): the worker checks the adapter, the page
-  tells it whether it is on a phone or a tablet.
+- **The download is confirmed** (ADR-0003); **desktop browsers only**
+  (ADR-0005): the page tells the worker whether it is on a phone or a
+  tablet. **On the CPU without `shader-f16`** (ADR-0008): the worker checks
+  the adapter and loads the int8 encoder on WASM instead; there is no live
+  text, one pass at the stop.
 - **The browser fallback is opt-in** (ADR-0006): with `browserFallback`,
   where the engine cannot run, the hook dictates with the browser's
   `SpeechRecognition` instead, without the worker, and reads
@@ -159,7 +168,7 @@ it. Keep the entry.
 
 ### Issue tracker
 
-Issues live in GitHub Issues of Niekes/browser-ai, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues of Niekes/aicn, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
