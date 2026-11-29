@@ -52,13 +52,22 @@ describe("AgentChat", () => {
   it("asks before it downloads the model, then shows the download", async () => {
     const worker = await chat()
     worker.reply({ type: "probe", supported: true, cached: false })
-    expect(screen.getByText(/Download the model \(~1\.4 GB\)\?/)).toBeTruthy()
+    expect(screen.getByText(/Download the model \(~570 MB\)\?/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "Send" })).toHaveProperty("disabled", true)
 
     fireEvent.click(screen.getByRole("button", { name: "Download" }))
     expect(worker.sent.at(-1)).toMatchObject({ type: "load" })
     worker.reply({ type: "progress", progress: 0.42 })
     expect(screen.getByText("42%")).toBeTruthy()
+  })
+
+  it("shows what went wrong beside the download prompt", async () => {
+    const worker = await chat()
+    worker.reply({ type: "probe", supported: true, cached: false })
+    fireEvent.click(screen.getByRole("button", { name: "Download" }))
+    worker.reply({ type: "error", message: "Out of memory." })
+    expect(screen.getByRole("button", { name: "Download" })).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("Out of memory.")
   })
 
   it("names no size for a model of the page's own", async () => {

@@ -202,8 +202,14 @@ function Composer({
 
 // Below the conversation: the download, its progress, or where the agent stands.
 function Notice({ agent, size }: { agent: UseLocalAgentResult; size: string }) {
+  // A download that broke off says why, beside the prompt to try again.
   if (agent.status === "not-downloaded")
-    return <DownloadPrompt size={size} onConfirm={agent.download} />
+    return (
+      <>
+        <DownloadPrompt size={size} onConfirm={agent.download} />
+        {agent.error && <Status status={agent.status} browser={false} error={agent.error} />}
+      </>
+    )
   if (agent.status === "downloading") return <DownloadProgress progress={agent.progress} />
   return <Status status={agent.status} browser={agent.browser} error={agent.error} />
 }
@@ -219,7 +225,7 @@ export function AgentChat({
 }: AgentChatProps) {
   const agent = useLocalAgent(options)
   // Only the size of the default model is known; Chrome keeps its own.
-  const size = agent.browser || options.model ? "" : " (~1.4 GB)"
+  const size = agent.browser || options.model ? "" : " (~570 MB)"
 
   return (
     <div data-slot="agent-chat" className={cn("flex flex-col gap-3", className)}>

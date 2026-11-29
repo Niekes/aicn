@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { z } from "zod"
 
-/** The model the agent runs unless told otherwise: Qwen3 1.7B (Apache-2.0) in ONNX, ~1.4 GB. */
-export const AGENT_MODEL = "onnx-community/Qwen3-1.7B-ONNX"
+/** The model the agent runs unless told otherwise: Qwen3 0.6B (Apache-2.0) in ONNX, ~570 MB. */
+export const AGENT_MODEL = "onnx-community/Qwen3-0.6B-ONNX"
 
 // A message runs at most this many steps before the agent gives up on an answer.
 const MAX_STEPS = 5
@@ -379,7 +379,11 @@ function received({ data }: MessageEvent) {
   if (data.type === "probe") {
     void probed(data.supported, data.cached)
   } else if (data.type === "progress") {
-    update({ engine: "downloading", progress: data.progress })
+    // Transformers.js reports progress while it reads a cached model too: that is no download.
+    update({
+      engine: shared.engine === "loading" ? "loading" : "downloading",
+      progress: data.progress,
+    })
   } else if (data.type === "ready") {
     update({ engine: "ready" })
     waiting?.resolve()

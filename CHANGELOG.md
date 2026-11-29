@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `use-local-agent`, `useLocalAgent`: an agent that runs a language model in
-  the browser - Qwen3 1.7B (q4f16) through Transformers.js on WebGPU, in a
+  the browser - Qwen3 0.6B (q4f16) through Transformers.js on WebGPU, in a
   Web Worker - and changes the page through tools the page defines once with
   `defineTool` and a zod schema. The arguments are checked before a tool
   runs, errors go back to the model, five steps at most; the tools can be

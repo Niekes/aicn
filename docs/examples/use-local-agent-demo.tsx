@@ -33,7 +33,7 @@ export default function UseLocalAgentDemo() {
       <div className="flex items-center gap-2">
         {agent.status === "not-downloaded" && (
           <Button variant="outline" size="sm" onClick={agent.download}>
-            Download the model{agent.browser ? "" : " (~1.4 GB)"}
+            Download the model{agent.browser ? "" : " (~570 MB)"}
           </Button>
         )}
         <input

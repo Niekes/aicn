@@ -1,7 +1,7 @@
 # One language model per page
 
 Context: the agent of `use-local-agent` runs a language model in the
-browser - Qwen3 1.7B in ONNX with 4-bit weights, ~1.4 GB - through
+browser - Qwen3 0.6B in ONNX with 4-bit weights, ~570 MB - through
 Transformers.js on WebGPU, and lets it change the page through tools that
 the page defines. A page may show more than one chat, and may dictate with
 the speech engine of ADR-0001 too. Two copies of a model this size do not
@@ -31,5 +31,10 @@ model with tool use good enough to make the download unnecessary.
 - **ajv for the arguments.** Rejected: zod defines the schema once, for the
   chat template, WebMCP and the check, and needs no `new Function`, which a
   strict CSP forbids.
+- **Qwen3 1.7B as the default.** Rejected after a run in Chrome: its
+  `q4f16` export is one 1.43 GB file, and creating the session runs out of
+  the 4 GB of WebAssembly memory (`std::bad_alloc`). With graph optimization
+  off it loads, but a prompt of about 1,000 tokens - the demo's seven tools -
+  fails (`table index is out of bounds`). Qwen3 0.6B runs all seven tools.
 - **A browser fallback that leaves the device.** Not needed: Chrome's Prompt
   API runs Gemini Nano on the device; it is opt-in, as in ADR-0006.

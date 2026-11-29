@@ -80,8 +80,8 @@ describe("useLocalAgent", () => {
 
   it("runs the model the page names", async () => {
     const { useLocalAgent, tools } = await load()
-    renderHook(() => useLocalAgent({ tools, model: "onnx-community/Qwen3-0.6B-ONNX" }))
-    expect(FakeWorker.last.sent[0]).toMatchObject({ model: "onnx-community/Qwen3-0.6B-ONNX" })
+    renderHook(() => useLocalAgent({ tools, model: "onnx-community/Qwen3-4B-ONNX" }))
+    expect(FakeWorker.last.sent[0]).toMatchObject({ model: "onnx-community/Qwen3-4B-ONNX" })
   })
 
   it("says so where the browser cannot run the engine", async () => {
@@ -281,6 +281,16 @@ describe("useLocalAgent", () => {
     expect(other.result.current.messages).toEqual([])
     act(() => other.result.current.stop())
     expect(FakeWorker.last.sent.some((m) => m.type === "stop")).toBe(false)
+  })
+
+  it("stays loading while the cached model reports progress, and goes back to downloaded", async () => {
+    const { result, worker } = await downloaded()
+    act(() => result.current.send("Hi"))
+    worker.reply({ type: "progress", progress: 0.5 })
+    expect(result.current.status).toBe("loading")
+    worker.reply({ type: "error", message: "Out of memory." })
+    await settle()
+    expect(result.current).toMatchObject({ status: "downloaded", error: "Out of memory." })
   })
 
   it("goes back to where it stood when the model fails to load", async () => {

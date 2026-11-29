@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
-const MODEL = "onnx-community/Qwen3-1.7B-ONNX"
+const MODEL = "onnx-community/Qwen3-0.6B-ONNX"
 
 const is_cached = vi.fn()
 const generate = vi.fn()
