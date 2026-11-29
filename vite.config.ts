@@ -42,6 +42,14 @@ export default defineConfig({
         find: "@/hooks/use-speech-to-text",
         replacement: here("registry/new-york/hooks/use-speech-to-text.ts"),
       },
+      {
+        find: "@/components/ui/agent-chat",
+        replacement: here("registry/new-york/ui/agent-chat.tsx"),
+      },
+      {
+        find: "@/hooks/use-local-agent",
+        replacement: here("registry/new-york/hooks/use-local-agent.ts"),
+      },
       { find: "@", replacement: here(".") },
     ],
   },

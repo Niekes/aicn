@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `use-local-agent`, `useLocalAgent`: an agent that runs a language model in
+  the browser - Qwen3 1.7B (q4f16) through Transformers.js on WebGPU, in a
+  Web Worker - and changes the page through tools the page defines once with
+  `defineTool` and a zod schema. The arguments are checked before a tool
+  runs, errors go back to the model, five steps at most; the tools can be
+  registered with WebMCP (`webmcp`). The model downloads once the reader
+  confirms it; `browserFallback` uses Chrome's built-in model where it
+  cannot run. One model per page (ADR-0007).
+- `agent-chat`, `AgentChat`: the chat for it - the download, the tool calls
+  as cards, the streamed answer, Stop and a new chat. Its docs page shows a
+  task list the agent controls.
+
 ### Changed
 
 - The engine runs Parakeet Ultra, moondream's post-trained Parakeet TDT

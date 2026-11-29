@@ -1,0 +1,90 @@
+---
+title: Agent Chat
+description: A chat with an agent that runs in the browser and changes the page through its tools.
+---
+
+import AgentChatDemo from "@/docs/examples/agent-chat-demo"
+
+<Tabs items={["Preview", "Code"]}>
+  <Tab value="Preview">
+    <AgentChatDemo />
+  </Tab>
+  <Tab value="Code">
+    <include>../../examples/agent-chat-demo.tsx</include>
+  </Tab>
+</Tabs>
+
+## Installation
+
+<Tabs items={["CLI", "Manual"]}>
+  <Tab value="CLI">
+    ```package-install
+    npx shadcn@latest add niekes/browser-ai/agent-chat
+    ```
+  </Tab>
+  <Tab value="Manual">
+    Add shadcn's `button`, `progress` and `textarea`, and install the dependencies:
+
+    ```package-install
+    npm install @huggingface/transformers@4.3.2 zod@4.6.7 lucide-react
+    ```
+
+    Copy [useLocalAgent](/docs/components/use-local-agent) and its worker into `hooks/`, then this code into `components/ui/agent-chat.tsx`:
+
+    <include>../../../registry/new-york/ui/agent-chat.tsx</include>
+
+    Update the import paths to match your project setup.
+
+  </Tab>
+</Tabs>
+
+## Usage
+
+Give the chat the tools of your page. Each tool is defined once, with a name, a description for the model, a zod schema for its input and the function that runs it:
+
+```tsx
+const tools = [
+  defineTool({
+    name: "add_task",
+    description: "Adds a task.",
+    input: z.object({ title: z.string(), priority: z.enum(["low", "medium", "high"]) }),
+    execute: (task) => addTask(task),
+  }),
+]
+
+<AgentChat tools={tools} instructions="You manage the task list on this page." webmcp />
+```
+
+Keep the array outside the component, so it stays the same across renders. The demo keeps its task list outside React too, so the tools can read and change it.
+
+The chat first asks to download the model, once. Then type what you want - "add a high-priority task to call the bank tomorrow", "show only open tasks sorted by due date" - and press Enter. Every tool call shows as a card you can open, with its input and what went back to the model; the answer streams in. The stop button ends the answer; tools that already ran stay applied.
+
+## How it works
+
+- **The model** is [Qwen3 1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) (Apache-2.0) in the ONNX export of [`onnx-community/Qwen3-1.7B-ONNX`](https://huggingface.co/onnx-community/Qwen3-1.7B-ONNX), in 4-bit weights (`q4f16`, ~1.4 GB), run by [Transformers.js](https://huggingface.co/docs/transformers.js) on WebGPU in a Web Worker. It downloads from Hugging Face once the reader confirms it, and Transformers.js keeps it in the browser's cache. No text leaves the browser.
+- **The agent loop** runs on the page: the model reads the conversation and the tools' JSON Schemas through its chat template, with thinking turned off, and answers or calls tools in `<tool_call>` tags. Each call's arguments are checked against the tool's schema before it runs; a call that fails - invalid arguments, an unknown tool, an error the tool throws - goes back to the model as `{ "error": ... }`, so it can try again. A message runs at most 5 steps; after that the chat says it stopped.
+- **The system prompt** is short: your `instructions`, the rule to change the page only through tools, and today's date.
+
+## WebMCP
+
+With `webmcp`, the same tools are registered with [WebMCP](https://github.com/webmachinelearning/webmcp) (`document.modelContext.registerTool`), so agents of the browser can call them too, while the chat is on the page. Where the browser has no WebMCP, nothing happens and the chat works as before. To try it in Chrome, turn on **Experimental Web Platform features** in `chrome://flags`.
+
+Only the current shape of the draft is supported, `document.modelContext`; the older `navigator.modelContext` of early Chrome builds is not.
+
+## The browser fallback
+
+Where the model cannot run - a phone, a tablet, a browser without WebGPU and 16-bit floats - the chat says so. With `browserFallback`, it answers there with the browser's built-in model instead, Chrome's [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano), if it can call tools; that model runs on the device too, and the chat says it is in use. Its download, if it needs one, is confirmed the same way. Tool use in the Prompt API is a draft, so where Chrome does not offer it, the chat stays unsupported.
+
+## Another model
+
+`model` takes another Qwen3 export of `onnx-community` with `q4f16` weights: `onnx-community/Qwen3-0.6B-ONNX` is smaller and faster but calls tools less reliably, `onnx-community/Qwen3-4B-ONNX` is better and several times larger. The first chat or hook of the page picks the model.
+
+## Limits
+
+- The model is small: it may call the wrong tool, or answer without one. A clear description per tool, and few tools, help most.
+- The conversation stays in memory while the chat is on the page, and is not shortened: a long chat slows down and may outgrow the model's context.
+- Desktop browsers with WebGPU and `shader-f16` only, and a GPU with a few GB of memory.
+
+## API Reference
+
+<auto-type-table path="../../../registry/new-york/ui/agent-chat.tsx" name="AgentChatProps" />

@@ -8,6 +8,8 @@ allowBuilds:
   esbuild: true
   # onnxruntime-web pulls protobufjs in; its postinstall only checks versions.
   protobufjs: false
+  # transformers.js pulls in the runtime for Node, which the browser never loads.
+  onnxruntime-node: false
 
 permissions:
   fallow:

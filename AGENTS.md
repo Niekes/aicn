@@ -143,6 +143,25 @@ decisions in `docs/adr/`.
   `onChange(value)`, shows the live text at the cursor while the textarea is
   read-only, and calls `onChange` once with the final text.
 
+### Local agent
+
+The terms are in `GLOSSARY.md` (agent, tool, tool call, step, answer) and
+the decision in ADR-0007.
+
+- **One language model per page**, beside the speech engine:
+  `use-local-agent.ts` keeps its worker, model state and conversations in
+  module state; one conversation answers at a time, the others read `busy`.
+- **The worker only generates**, `local-agent.worker.ts`: Transformers.js,
+  `q4f16` on WebGPU, the chat template with the tools and
+  `enable_thinking: false`. Its messages: `probe`, `load`, `generate`,
+  `stop` in; `probe`, `progress`, `ready`, `token`, `done`, `error` out.
+- **The agent loop runs on the page**, for the engine and the browser
+  fallback (Chrome's Prompt API) alike: parse `<tool_call>`, check the
+  arguments with the tool's zod schema, run it, hand back the result or
+  `{ error }`, at most five steps.
+- **Tools are defined once** with `defineTool`; `webmcp` registers the same
+  ones with `document.modelContext`.
+
 ### Code style
 
 The style of shadcn/ui - two spaces, double quotes, no semicolons - because

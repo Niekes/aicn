@@ -40,11 +40,40 @@ accurate than the small model.
 _Avoid_: pro, full model, best model
 
 **Engine**:
-The model and the runtime that turn a dictation into text.
+The model and the runtime that turn a dictation into text, or that run the
+agent.
 _Avoid_: backend, provider, recognizer, ASR
 
 **Browser fallback**:
-The browser's own speech recognition, which takes the dictation where the
-engine cannot run, if the page turns it on. It need not run on the device:
-the audio may go to the browser's maker.
+The browser's own model, which takes over where the engine cannot run, if
+the page turns it on: its speech recognition for a dictation, which need not
+run on the device - the audio may go to the browser's maker - or its
+language model for the agent, which runs on the device.
 _Avoid_: native engine, Web Speech engine, cloud mode
+
+## Agent
+
+**Agent**:
+The language model and the loop around it, which reads a message, calls
+tools to change the page, and answers.
+_Avoid_: assistant, bot, copilot
+
+**Tool**:
+An action the page offers the agent: a name, a description, an input schema
+and the function that runs it. Browser agents reach the same tools through
+WebMCP.
+_Avoid_: function, action, command
+
+**Tool call**:
+One request of the agent to run a tool, with its arguments; the chat shows it
+as a card, with what went back to the model.
+_Avoid_: invocation, function call
+
+**Step**:
+One pass of the model over the conversation, which ends in tool calls or an
+answer. A message runs at most five.
+_Avoid_: turn, iteration, round
+
+**Answer**:
+The agent's text to the reader after its last step.
+_Avoid_: response, completion, reply
