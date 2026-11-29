@@ -23,6 +23,9 @@ first, and use `speech-input` and `use-speech-to-text` as the reference.
    `docs/content/components/<name>.mdx`, listed in
    `docs/content/components/meta.json`. A model names its size and license,
    and downloads only once the reader confirms it.
-5. **A decision** worth keeping goes to `docs/adr/`, a new term to
+5. **Two models** (ADR-0008) for a feature that runs a model: a small model
+   as the default and a large model with at least 20 % fewer word errors,
+   both benchmarked, their metadata in the typed list beside the hook.
+6. **A decision** worth keeping goes to `docs/adr/`, a new term to
    `GLOSSARY.md`, the change to `CHANGELOG.md` under Unreleased.
-6. **The gates.** `pnpm verify` and `pnpm test:e2e`.
+7. **The gates.** `pnpm verify` and `pnpm test:e2e`.

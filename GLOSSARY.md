@@ -25,6 +25,20 @@ The one-time loading of the model into the browser's cache, which the reader
 confirms before it starts.
 _Avoid_: install, setup, fetch
 
+**Model**:
+One set of weights the engine can run for a feature, with its metadata:
+size, languages, accuracy, speed, and when to use it.
+_Avoid_: checkpoint, variant, flavour
+
+**Small model**:
+The default model of a feature: the smallest download that is good enough.
+_Avoid_: lite, fast model, tiny
+
+**Large model**:
+The bigger model of a feature, offered only because it is clearly more
+accurate than the small model.
+_Avoid_: pro, full model, best model
+
 **Engine**:
 The model and the runtime that turn a dictation into text.
 _Avoid_: backend, provider, recognizer, ASR

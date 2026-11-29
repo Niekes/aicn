@@ -1,5 +1,7 @@
 # The browser fallback, opt-in
 
+Status: partly reopened by [ADR-0007](0007-the-browser-fallback-on-the-device-and-until-the-engine-is-ready.md) (proposed).
+
 Context: ADR-0001 rejected the Web Speech API because Chrome sends the audio
 to a server. Where the engine cannot run - a phone, a tablet, an iPad, a
 browser without WebGPU and `shader-f16` (ADR-0005) - the input says so and
