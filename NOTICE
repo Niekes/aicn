@@ -6,12 +6,14 @@ The speech input depends on a library and a model that are not part of this
 repository: the library installs from npm, and the browser downloads the
 model once the reader confirms it.
 
-Parakeet TDT 0.6B v3
-Copyright (c) NVIDIA Corporation
+Parakeet Ultra
+Copyright (c) moondream
+https://huggingface.co/moondream/parakeet-ultra
+Post-trained from Parakeet TDT 0.6B v3, Copyright (c) NVIDIA Corporation,
 https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
 Licensed under the Creative Commons Attribution 4.0 International License
 (CC-BY-4.0), https://creativecommons.org/licenses/by/4.0/
-Used in the ONNX export of https://huggingface.co/ysdede/parakeet-tdt-0.6b-v3-onnx.
+Used in the ONNX export of https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx.
 A page that uses the speech input should credit the model.
 
 parakeet.js

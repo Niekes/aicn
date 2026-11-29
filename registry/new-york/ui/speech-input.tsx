@@ -66,7 +66,7 @@ function DownloadPrompt({
   return (
     <div data-slot="speech-input-download" className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">
-        Enable speech recognition? The model (~1.3 GB) downloads once and stays in this browser.
+        Enable speech recognition? The model (~1.2 GB) downloads once and stays in this browser.
       </span>
       <Button size="sm" onClick={onConfirm}>
         Download

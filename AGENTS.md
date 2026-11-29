@@ -121,9 +121,10 @@ decisions in `docs/adr/`.
   `useSyncExternalStore`; every hook of the page sees it, and a hook that
   does not dictate while another does reads `busy`.
 - **The worker owns the model**, `speech-to-text.worker.ts`: it probes the
-  browser and the cache, loads the pinned model, and transcribes one message
-  at a time. Its messages: `probe`, `load`, `transcribe` in; `probe`,
-  `progress`, `ready`, `text`, `error` out.
+  browser and the cache (and removes the files of the model before), loads
+  the pinned model, and transcribes one message at a time. Its messages:
+  `probe`, `load`, `transcribe` in; `probe`, `progress`, `ready`, `text`,
+  `error` out.
 - **Live text** (ADR-0002): a pass over the whole dictation about every
   second; past a minute the older words freeze.
 - **The download is confirmed** (ADR-0003); **desktop browsers with WebGPU

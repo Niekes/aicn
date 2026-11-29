@@ -1,16 +1,27 @@
 /// <reference lib="webworker" />
 import type { ParakeetModel } from "parakeet.js"
 
-// Parakeet TDT 0.6B v3 (CC-BY-4.0, NVIDIA) in ONNX, pinned to one revision of the repository.
-const REPO = "ysdede/parakeet-tdt-0.6b-v3-onnx"
-const REVISION = "e5356bf6e24bdb7a269536b0e9e7869bc034b893"
-// The files parakeet.js downloads for this setup, with their sizes in bytes at that revision.
-const FILES: Record<string, number> = {
-  "encoder-model.fp16.onnx": 1238960452,
-  "decoder_joint-model.int8.onnx": 18202004,
-  "vocab.txt": 102132,
-}
-const TOTAL = Object.values(FILES).reduce((sum, size) => sum + size, 0)
+// Parakeet Ultra (CC-BY-4.0, moondream, from NVIDIA's Parakeet TDT 0.6B v3) in ONNX, pinned to
+// one revision of the repository.
+const REPO = "Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx"
+const REVISION = "3552ddf1d5c5f00214004ef4ad6a273fad910c60"
+// The encoder, the decoder and the vocabulary, as [subfolder, file, size in bytes at that revision].
+const FILES = [
+  ["fp16", "encoder-model.fp16.onnx", 1218170745],
+  ["int8", "decoder_joint-model.int8.onnx", 18203490],
+  ["", "vocab.txt", 93939],
+] as const
+const TOTAL = FILES.reduce((sum, [, , size]) => sum + size, 0)
+// The key of a file in parakeet.js 1.4.4's cache.
+const cacheKey = (repo: string, revision: string, subfolder: string, file: string) =>
+  `hf-${repo}-${revision}-${subfolder}-${file}`
+// The cached files of the model before (v3, 1.3 GB), which nothing loads any more.
+// shortcut: deletes them on every probe, also for another page of the same origin still on v3
+// (it then asks to download again); remove with the next change of model (ADR-0008).
+const V3 = ["ysdede/parakeet-tdt-0.6b-v3-onnx", "e5356bf6e24bdb7a269536b0e9e7869bc034b893"] as const
+const RETIRED = ["encoder-model.fp16.onnx", "decoder_joint-model.int8.onnx", "vocab.txt"].map(
+  (file) => cacheKey(...V3, "", file)
+)
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -26,44 +37,66 @@ async function supported(mobile: boolean) {
   return !!adapter?.features.has("shader-f16")
 }
 
+// The store of parakeet.js's IndexedDB cache.
+// shortcut: reads the private cache layout of parakeet.js 1.4.4, see cached().
+function withStore(
+  mode: IDBTransactionMode,
+  use: (store: IDBObjectStore) => void,
+  failed = () => {}
+) {
+  const request = indexedDB.open("parakeet-cache-db", 1)
+  // The store parakeet.js creates itself: a database opened first without it would lack it.
+  request.onupgradeneeded = () => request.result.createObjectStore("file-store")
+  request.onerror = failed
+  request.onsuccess = () => {
+    use(request.result.transaction("file-store", mode).objectStore("file-store"))
+    // Closes once the transaction ends, so a newer parakeet.js can upgrade the database.
+    request.result.close()
+  }
+}
+
 // Whether parakeet.js holds every file in its IndexedDB cache already.
-// shortcut: reads the private cache layout of parakeet.js 1.4.4 and only checks that a blob
-// is there per file, as 1.4.4 uses any cached blob; a parakeet.js that validates its cache and
-// downloads again could load ~1.3 GB unconfirmed (ADR-0003): match its check before upgrading.
+// shortcut: only checks that a blob is there per file, as parakeet.js 1.4.4 uses any cached
+// blob; a parakeet.js that validates its cache and downloads again could load ~1.2 GB
+// unconfirmed (ADR-0003): match its check before upgrading.
 function cached() {
   return new Promise<boolean>((resolve) => {
-    const request = indexedDB.open("parakeet-cache-db", 1)
-    // The store parakeet.js creates itself: a database opened first without it would lack it.
-    request.onupgradeneeded = () => request.result.createObjectStore("file-store")
-    request.onerror = () => resolve(false)
-    request.onsuccess = () => {
-      const store = request.result.transaction("file-store").objectStore("file-store")
-      const keys = Object.keys(FILES).map((file) => `hf-${REPO}-${REVISION}--${file}`)
-      let found = 0
-      for (const key of keys) {
-        store.count(key).onsuccess = (event) => {
-          found += (event.target as IDBRequest<number>).result
-          if (key === keys.at(-1)) resolve(found === keys.length)
+    withStore(
+      "readonly",
+      (store) => {
+        const keys = FILES.map(([subfolder, file]) => cacheKey(REPO, REVISION, subfolder, file))
+        let found = 0
+        for (const key of keys) {
+          store.count(key).onsuccess = (event) => {
+            found += (event.target as IDBRequest<number>).result
+            if (key === keys.at(-1)) resolve(found === keys.length)
+          }
         }
-      }
-    }
+      },
+      () => resolve(false)
+    )
   })
 }
 
+// Frees the space of the model before, for a reader who confirmed it once.
+function retire() {
+  withStore("readwrite", (store) => RETIRED.forEach((key) => store.delete(key)))
+}
+
 async function load() {
-  const { fromHub } = await import("parakeet.js")
+  const { getModelFile, fromUrls } = await import("parakeet.js")
   const loaded: Record<string, number> = {}
-  model = await fromHub(REPO, {
-    revision: REVISION,
-    backend: "webgpu-hybrid",
-    encoderQuant: "fp16",
-    decoderQuant: "int8",
-    progress: ({ file, loaded: bytes }) => {
-      loaded[file] = bytes
-      const done = Object.values(loaded).reduce((sum, size) => sum + size, 0)
-      self.postMessage({ type: "progress", progress: Math.min(1, done / TOTAL) })
-    },
-  })
+  const progress = ({ file, loaded: bytes }: { file: string; loaded: number }) => {
+    loaded[file] = bytes
+    const done = Object.values(loaded).reduce((sum, size) => sum + size, 0)
+    self.postMessage({ type: "progress", progress: Math.min(1, done / TOTAL) })
+  }
+  // One file after another, as fromHub takes one folder and the repository keeps each in its own.
+  const urls: string[] = []
+  for (const [subfolder, file] of FILES)
+    urls.push(await getModelFile(REPO, file, { revision: REVISION, subfolder, progress }))
+  const [encoderUrl, decoderUrl, tokenizerUrl] = urls
+  model = await fromUrls({ encoderUrl, decoderUrl, tokenizerUrl, backend: "webgpu-hybrid" })
   // The first pass compiles the shaders: it runs now, not on the first word.
   await model.transcribe(new Float32Array(16000), 16000)
   self.postMessage({ type: "ready" })
@@ -82,6 +115,7 @@ async function transcribe(id: number, audio: Float32Array) {
 async function handle(data: { type: string; id: number; audio: Float32Array; mobile: boolean }) {
   if (data.type === "probe") {
     const ok = await supported(data.mobile)
+    if (ok) retire()
     self.postMessage({ type: "probe", supported: ok, cached: ok && (await cached()) })
   } else if (data.type === "load") {
     await load()

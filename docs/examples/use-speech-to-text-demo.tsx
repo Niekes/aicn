@@ -15,7 +15,7 @@ export default function UseSpeechToTextDemo() {
       <div className="flex items-center gap-2">
         {speech.status === "not-downloaded" && (
           <Button variant="outline" size="sm" onClick={speech.download}>
-            Download the model (~1.3 GB)
+            Download the model (~1.2 GB)
           </Button>
         )}
         <Button
