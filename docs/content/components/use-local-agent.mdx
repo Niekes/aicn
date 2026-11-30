@@ -1,0 +1,72 @@
+---
+title: useLocalAgent
+description: The hook behind Agent Chat, for an agent UI of your own.
+---
+
+import UseLocalAgentDemo from "@/docs/examples/use-local-agent-demo"
+
+<Tabs items={["Preview", "Code"]}>
+  <Tab value="Preview">
+    <UseLocalAgentDemo />
+  </Tab>
+  <Tab value="Code">
+    <include>../../examples/use-local-agent-demo.tsx</include>
+  </Tab>
+</Tabs>
+
+## Installation
+
+<Tabs items={["CLI", "Manual"]}>
+  <Tab value="CLI">
+    ```package-install
+    npx shadcn@latest add niekes/aicn/use-local-agent
+    ```
+  </Tab>
+  <Tab value="Manual">
+    ```package-install
+    npm install @huggingface/transformers@4.3.2 zod@4.6.7
+    ```
+
+    Copy this code into `hooks/use-local-agent.ts`:
+
+    <include>../../../registry/new-york/hooks/use-local-agent.ts</include>
+
+    And the worker, beside it, into `hooks/local-agent.worker.ts`:
+
+    <include>../../../registry/new-york/hooks/local-agent.worker.ts</include>
+
+  </Tab>
+</Tabs>
+
+## Usage
+
+The hook controls the worker, the model and the agent loop. Every hook of the page shares one model, and one conversation answers at a time. See [Agent Chat](/docs/components/agent-chat) for how it works, WebMCP, the browser fallback and the models (`AGENT_MODELS`, picked with `model`).
+
+```tsx
+const agent = useLocalAgent({ tools, instructions: "You manage the task list on this page." })
+agent.send("Add a task to call the bank")
+```
+
+`defineTool` types a tool's `execute` from its zod schema. `messages` holds the conversation: the reader's messages, the answers as they stream, and the tool calls with their state (`running`, `done`, `failed`) and what went back to the model.
+
+| Status             | Means                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `checking`         | The worker looks at the browser and its cache.                                                                                     |
+| `unsupported`      | The browser cannot run the model: no WebGPU with 16-bit floats, or a phone or a tablet.                                            |
+| `browser-fallback` | With `browserFallback`, Chrome's built-in model answers - where the model cannot run, or until it is downloaded: `send()` asks it. |
+| `not-downloaded`   | The model needs a download: ask, then call `download()`.                                                                           |
+| `downloading`      | The model downloads; `progress` goes from 0 to 1.                                                                                  |
+| `downloaded`       | The model is cached; `send()` loads it, then asks it.                                                                              |
+| `loading`          | The model loads from the cache.                                                                                                    |
+| `ready`            | `send()` asks the agent.                                                                                                           |
+| `busy`             | Another conversation of the page is answering.                                                                                     |
+| `running`          | This conversation is answering: steps, tool calls and the answer; `stop()` ends it.                                                |
+
+`browser` is true while Chrome's built-in model answers, not the engine; `engine` says where the engine stands meanwhile, so the download can still be offered. `error` names what went wrong last, and the status goes back to where the reader can try again.
+
+## API Reference
+
+<auto-type-table
+  path="../../../registry/new-york/hooks/use-local-agent.ts"
+  name="UseLocalAgentOptions"
+/>

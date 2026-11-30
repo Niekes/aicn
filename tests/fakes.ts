@@ -79,3 +79,21 @@ export class FakeRecognition {
     act(() => this.onend?.())
   }
 }
+
+// Chrome's built-in model (the Prompt API): its answers are the tests' to give.
+class ToolResponse {
+  init: object
+  constructor(init: object) {
+    this.init = init
+  }
+}
+export function stubLanguageModel(availability = "available") {
+  const session = { prompt: vi.fn(), destroy: vi.fn() }
+  const create = vi.fn<
+    (options: { monitor?: (monitor: EventTarget) => void }) => Promise<typeof session>
+  >(async () => session)
+  vi.stubGlobal("LanguageModel", { availability: vi.fn(async () => availability), create })
+  vi.stubGlobal("LanguageModelToolSuccess", class extends ToolResponse {})
+  vi.stubGlobal("LanguageModelToolError", class extends ToolResponse {})
+  return { create, session }
+}

@@ -41,6 +41,45 @@
         }
       ],
       "categories": ["ai", "speech", "forms"]
+    },
+    {
+      "name": "use-local-agent",
+      "type": "registry:hook",
+      "title": "useLocalAgent",
+      "description": "An agent with a language model that runs in the browser and controls the page through tools: a Web Worker, Qwen3 on WebGPU, the tools shared with WebMCP.",
+      "dependencies": ["@huggingface/transformers@4.3.2", "zod@4.6.7"],
+      "files": [
+        {
+          "path": "registry/new-york/hooks/use-local-agent.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "registry/new-york/hooks/local-agent.worker.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "categories": ["ai", "agent"]
+    },
+    {
+      "name": "agent-chat",
+      "type": "registry:ui",
+      "title": "Agent Chat",
+      "description": "A chat with a local agent that changes the page through its tools: the tool calls as cards, the answer as it streams.",
+      "dependencies": ["lucide-react@^1.78.0"],
+      "registryDependencies": [
+        "button",
+        "progress",
+        "textarea",
+        "utils",
+        "niekes/aicn/use-local-agent"
+      ],
+      "files": [
+        {
+          "path": "registry/new-york/ui/agent-chat.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": ["ai", "agent", "chat"]
     }
   ]
 }

@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `use-local-agent`, `useLocalAgent`: an agent that runs a language model in
+  the browser - Qwen3 0.6B, or 4B with `model="large"` (q4f16) - through
+  Transformers.js on WebGPU, in a
+  Web Worker - and changes the page through tools the page defines once with
+  `defineTool` and a zod schema. The arguments are checked before a tool
+  runs, errors go back to the model, five steps at most; the tools can be
+  registered with WebMCP (`webmcp`). The model downloads once the reader
+  confirms it; `browserFallback` uses Chrome's built-in model where it
+  cannot run, and until it is downloaded. One model per page (ADR-0011).
+- `agent-chat`, `AgentChat`: the chat for it - the download, the tool calls
+  as cards, the streamed answer, Stop and a new chat. Its docs page shows a
+  task list the agent controls.
 - The engine runs on the CPU where WebGPU with `shader-f16` is missing: an
   8-bit encoder of 0.7 GB on WebAssembly, in Chrome, Edge, Safari and Firefox
   on the desktop (ADR-0008). There is no live text there; the text comes when
