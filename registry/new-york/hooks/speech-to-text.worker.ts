@@ -5,23 +5,34 @@ import type { ParakeetModel } from "parakeet.js"
 // one revision of the repository.
 const REPO = "Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx"
 const REVISION = "3552ddf1d5c5f00214004ef4ad6a273fad910c60"
-// The encoder, the decoder and the vocabulary, as [subfolder, file, size in bytes at that revision].
-const FILES = [
-  ["fp16", "encoder-model.fp16.onnx", 1218170745],
+// What parakeet.js runs on a GPU with 16-bit floats, and else on the CPU (ADR-0008): the encoder,
+// the decoder and the vocabulary, as [subfolder, file, size in bytes at that revision].
+const DECODER = [
   ["int8", "decoder_joint-model.int8.onnx", 18203490],
   ["", "vocab.txt", 93939],
 ] as const
-const TOTAL = FILES.reduce((sum, [, , size]) => sum + size, 0)
+const SETUPS = {
+  gpu: {
+    backend: "webgpu-hybrid",
+    files: [["fp16", "encoder-model.fp16.onnx", 1218170745], ...DECODER],
+  },
+  cpu: { backend: "wasm", files: [["int8", "encoder-model.int8.onnx", 649431593], ...DECODER] },
+} as const
+const total = (files: readonly (readonly [string, string, number])[]) =>
+  files.reduce((sum, [, , size]) => sum + size, 0)
 // The key of a file in parakeet.js 1.4.4's cache.
 const cacheKey = (repo: string, revision: string, subfolder: string, file: string) =>
   `hf-${repo}-${revision}-${subfolder}-${file}`
-// The cached files of the model before (v3, 1.3 GB), which nothing loads any more.
+// The cached files of the model before (v3), which nothing loads any more.
 // shortcut: deletes them on every probe, also for another page of the same origin still on v3
-// (it then asks to download again); remove with the next change of model (ADR-0008).
+// (it then asks to download again); remove with the next change of model (ADR-0010).
 const V3 = ["ysdede/parakeet-tdt-0.6b-v3-onnx", "e5356bf6e24bdb7a269536b0e9e7869bc034b893"] as const
-const RETIRED = ["encoder-model.fp16.onnx", "decoder_joint-model.int8.onnx", "vocab.txt"].map(
-  (file) => cacheKey(...V3, "", file)
-)
+const RETIRED = [
+  "encoder-model.fp16.onnx",
+  "encoder-model.int8.onnx",
+  "decoder_joint-model.int8.onnx",
+  "vocab.txt",
+].map((file) => cacheKey(...V3, "", file))
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -29,12 +40,14 @@ let model: ParakeetModel | undefined
 // One message at a time: a session of the model runs one transcription at once.
 let queue = Promise.resolve()
 
-// A desktop browser with a GPU that computes in 16-bit floats; a phone or a tablet lacks the
-// memory for the model, which the page tells, as a worker cannot see an iPad.
-async function supported(mobile: boolean) {
-  if (mobile) return false
+let setup: (typeof SETUPS)[keyof typeof SETUPS] = SETUPS.gpu
+
+// A desktop browser: its GPU if it computes in 16-bit floats, else its CPU. A phone or a tablet
+// lacks the memory for the model, which the page tells, as a worker cannot see an iPad.
+async function engine(mobile: boolean) {
+  if (mobile) return undefined
   const adapter = await navigator.gpu?.requestAdapter()
-  return !!adapter?.features.has("shader-f16")
+  return adapter?.features.has("shader-f16") ? SETUPS.gpu : SETUPS.cpu
 }
 
 // The store of parakeet.js's IndexedDB cache.
@@ -64,7 +77,9 @@ function cached() {
     withStore(
       "readonly",
       (store) => {
-        const keys = FILES.map(([subfolder, file]) => cacheKey(REPO, REVISION, subfolder, file))
+        const keys = setup.files.map(([subfolder, file]) =>
+          cacheKey(REPO, REVISION, subfolder, file)
+        )
         let found = 0
         for (const key of keys) {
           store.count(key).onsuccess = (event) => {
@@ -89,14 +104,14 @@ async function load() {
   const progress = ({ file, loaded: bytes }: { file: string; loaded: number }) => {
     loaded[file] = bytes
     const done = Object.values(loaded).reduce((sum, size) => sum + size, 0)
-    self.postMessage({ type: "progress", progress: Math.min(1, done / TOTAL) })
+    self.postMessage({ type: "progress", progress: Math.min(1, done / total(setup.files)) })
   }
   // One file after another, as fromHub takes one folder and the repository keeps each in its own.
   const urls: string[] = []
-  for (const [subfolder, file] of FILES)
+  for (const [subfolder, file] of setup.files)
     urls.push(await getModelFile(REPO, file, { revision: REVISION, subfolder, progress }))
   const [encoderUrl, decoderUrl, tokenizerUrl] = urls
-  model = await fromUrls({ encoderUrl, decoderUrl, tokenizerUrl, backend: "webgpu-hybrid" })
+  model = await fromUrls({ encoderUrl, decoderUrl, tokenizerUrl, backend: setup.backend })
   // The first pass compiles the shaders: it runs now, not on the first word.
   await model.transcribe(new Float32Array(16000), 16000)
   self.postMessage({ type: "ready" })
@@ -114,9 +129,19 @@ async function transcribe(id: number, audio: Float32Array) {
 
 async function handle(data: { type: string; id: number; audio: Float32Array; mobile: boolean }) {
   if (data.type === "probe") {
-    const ok = await supported(data.mobile)
-    if (ok) retire()
-    self.postMessage({ type: "probe", supported: ok, cached: ok && (await cached()) })
+    const found = await engine(data.mobile)
+    if (found) {
+      setup = found
+      retire()
+    }
+    self.postMessage({
+      type: "probe",
+      supported: !!found,
+      cached: !!found && (await cached()),
+      size: total(setup.files),
+      // A pass on the CPU takes seconds: the text comes once, at the end (ADR-0008).
+      live: setup === SETUPS.gpu,
+    })
   } else if (data.type === "load") {
     await load()
   } else {

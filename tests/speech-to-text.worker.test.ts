@@ -67,7 +67,11 @@ const FILES = [
   ["int8", "decoder_joint-model.int8.onnx"],
   ["", "vocab.txt"],
 ]
-const ALL = FILES.map(([subfolder, file]) => `hf-${REPO}-${REVISION}-${subfolder}-${file}`)
+const KEY = ([subfolder, file]: string[]) => `hf-${REPO}-${REVISION}-${subfolder}-${file}`
+const ALL = FILES.map(KEY)
+const CPU = [["int8", "encoder-model.int8.onnx"], ...FILES.slice(1)].map(KEY)
+const GPU_SIZE = 1236468174
+const CPU_SIZE = 667729022
 
 async function send(data: object) {
   scope.onmessage?.({ data })
@@ -95,14 +99,19 @@ afterEach(() => {
 describe("the speech-to-text worker", () => {
   it("finds the engine runnable and its model cached", async () => {
     expect(await send({ type: "probe" })).toEqual([
-      { type: "probe", supported: true, cached: true },
+      { type: "probe", supported: true, cached: true, size: GPU_SIZE, live: true },
     ])
   })
 
   it("removes the files of the model before Parakeet Ultra", async () => {
     await send({ type: "probe" })
     expect(deleted).toEqual(
-      ["encoder-model.fp16.onnx", "decoder_joint-model.int8.onnx", "vocab.txt"].map(
+      [
+        "encoder-model.fp16.onnx",
+        "encoder-model.int8.onnx",
+        "decoder_joint-model.int8.onnx",
+        "vocab.txt",
+      ].map(
         (file) =>
           `hf-ysdede/parakeet-tdt-0.6b-v3-onnx-e5356bf6e24bdb7a269536b0e9e7869bc034b893--${file}`
       )
@@ -110,32 +119,61 @@ describe("the speech-to-text worker", () => {
   })
 
   it("leaves the cache alone where the engine cannot run", async () => {
-    vi.stubGlobal("navigator", browser([]))
-    await send({ type: "probe" })
+    await send({ type: "probe", mobile: true })
     expect(deleted).toEqual([])
   })
 
   it("finds a model that is not cached yet", async () => {
     vi.stubGlobal("indexedDB", fakeIndexedDB(ALL.slice(1)))
     expect(await send({ type: "probe" })).toEqual([
-      { type: "probe", supported: true, cached: false },
+      { type: "probe", supported: true, cached: false, size: GPU_SIZE, live: true },
     ])
     vi.stubGlobal("indexedDB", fakeIndexedDB(ALL, true))
     expect(await send({ type: "probe" })).toEqual([
-      { type: "probe", supported: true, cached: false },
+      { type: "probe", supported: true, cached: false, size: GPU_SIZE, live: true },
+    ])
+  })
+
+  it("finds no engine on a phone or a tablet", async () => {
+    expect(await send({ type: "probe", mobile: true })).toEqual([
+      { type: "probe", supported: false, cached: false, size: GPU_SIZE, live: true },
     ])
   })
 
   it.each([
-    ["a GPU without 16-bit floats", browser([]), false],
-    ["a phone or a tablet", browser(["shader-f16"]), true],
-    ["a browser without WebGPU", {}, false],
-    ["a GPU it cannot get", { gpu: { requestAdapter: async () => null } }, false],
-  ])("finds no engine on %s", async (_, agent, mobile) => {
+    ["a GPU without 16-bit floats", browser([])],
+    ["a browser without WebGPU", {}],
+    ["a GPU it cannot get", { gpu: { requestAdapter: async () => null } }],
+  ])("runs the engine on the CPU, without live text, on %s", async (_, agent) => {
     vi.stubGlobal("navigator", agent)
-    expect(await send({ type: "probe", mobile })).toEqual([
-      { type: "probe", supported: false, cached: false },
+    expect(await send({ type: "probe" })).toEqual([
+      { type: "probe", supported: true, cached: false, size: CPU_SIZE, live: false },
     ])
+    vi.stubGlobal("indexedDB", fakeIndexedDB(CPU))
+    expect(await send({ type: "probe" })).toEqual([
+      { type: "probe", supported: true, cached: true, size: CPU_SIZE, live: false },
+    ])
+  })
+
+  it("loads the int8 encoder on WASM for the CPU", async () => {
+    vi.stubGlobal("navigator", browser([]))
+    await send({ type: "probe" })
+    getModelFile.mockImplementation(async (_repo, file, options) => {
+      if (file === "encoder-model.int8.onnx") options.progress({ file, loaded: CPU_SIZE / 2 })
+      return `blob:${file}`
+    })
+    expect(await send({ type: "load" })).toEqual([
+      { type: "progress", progress: 0.5 },
+      { type: "ready" },
+    ])
+    expect(getModelFile).toHaveBeenCalledWith(
+      REPO,
+      "encoder-model.int8.onnx",
+      expect.objectContaining({ subfolder: "int8" })
+    )
+    expect(fromUrls).toHaveBeenCalledWith(
+      expect.objectContaining({ encoderUrl: "blob:encoder-model.int8.onnx", backend: "wasm" })
+    )
   })
 
   it("loads the pinned model, reports the download and warms it up", async () => {

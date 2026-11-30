@@ -7,7 +7,8 @@ function fakeEngine() {
     onmessage: ((event: { data: unknown }) => void) | null = null
     postMessage(data: { type: string; id?: number; audio?: Float32Array }) {
       const reply = (message: object) => setTimeout(() => this.onmessage?.({ data: message }), 10)
-      if (data.type === "probe") reply({ type: "probe", supported: true, cached: false })
+      if (data.type === "probe")
+        reply({ type: "probe", supported: true, cached: false, live: true, size: 1257264588 })
       if (data.type === "load") {
         reply({ type: "progress", progress: 0.5 })
         reply({ type: "ready" })

@@ -1,4 +1,4 @@
-browser-ai
+aicn
 Copyright 2026, Stefan Nieke
 Licensed under the BSD 3-Clause License, see LICENSE.
 
@@ -21,7 +21,7 @@ Copyright (c) 2025 Yunus Seyhan Dede
 https://github.com/ysdede/parakeet.js
 Licensed under the MIT License.
 
-browser-ai includes code adapted from shadcn/ui (https://github.com/shadcn-ui/ui):
+aicn includes code adapted from shadcn/ui (https://github.com/shadcn-ui/ui):
 the button, progress and textarea in components/ui, and the theme tokens in
 docs/app.css, the neutral theme of shadcn/ui.
 Copyright (c) 2023 shadcn

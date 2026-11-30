@@ -1,4 +1,4 @@
-# browser-ai
+# aicn
 
 Shared language for the registry of local AI components. The terms here
 describe what the reader does and sees, not how the code does it.

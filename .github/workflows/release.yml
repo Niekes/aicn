@@ -1,7 +1,7 @@
 name: Release
 
 # The registry is installed from the repository: a release is a tag that
-# `npx shadcn add niekes/browser-ai/<item>#v<version>` can pin. The shadcn CLI
+# `npx shadcn add niekes/aicn/<item>#v<version>` can pin. The shadcn CLI
 # does not pass the tag on to the registry dependencies, so the tag sits on a
 # release commit beside `main` that pins them to it too.
 on:
@@ -64,10 +64,10 @@ jobs:
           # A rerun after the tag went out releases that tag instead of making another.
           if ! git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null; then
               # Pin every dependency on this registry to the release, and check the pin.
-              sed -i "s|\"niekes/browser-ai/\([a-z0-9-]*\)\"|\"niekes/browser-ai/\1#v$VERSION\"|g" registry.json
+              sed -i "s|\"niekes/aicn/\([a-z0-9-]*\)\"|\"niekes/aicn/\1#v$VERSION\"|g" registry.json
               # The docs of the release install the release: every unpinned command is pinned.
               find docs/content docs/routes -name '*.mdx' -o -name '*.tsx' | xargs sed -i -E \
-                "s~(add niekes/browser-ai/[a-z0-9-]+)(\$|[^a-z0-9#-])~\1#v$VERSION\2~g"
+                "s~(add niekes/aicn/[a-z0-9-]+)(\$|[^a-z0-9#-])~\1#v$VERSION\2~g"
               pnpm lint:template
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
