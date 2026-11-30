@@ -1,10 +1,12 @@
 name: Docs
 
 # Every merge into `main` deploys the docs, until 1.0.0: then only releases do,
-# and the push trigger goes. The release workflow runs this on the tag of every
-# release, so the docs install the release. It also runs by hand from the
-# Actions tab; the github-pages environment has to allow the ref it runs on
-# (`main` and `v*` tags).
+# and the `push` trigger is removed. Between releases the site shows `main`,
+# whose install commands are unpinned. The release workflow runs this on the
+# tag of every release, after the push run of its merge, so the docs install
+# the release until the next merge. It also runs by hand from the Actions tab;
+# the github-pages environment has to allow the ref it runs on (`main` and
+# `v*` tags).
 on:
   push:
     branches: [main]

@@ -40,8 +40,8 @@ into `main` triggers `.github/workflows/release.yml`, which - if the tag is
 missing - tags a release commit beside `main`, creates the `vX.Y.Z` release
 on GitHub with the version's section of `CHANGELOG.md`, and deploys the docs
 from that tag. Until 1.0.0, every merge into `main` deploys the docs too
-(`.github/workflows/docs.yml`). There is no npm package: the registry is the product. Never
-push a version tag by hand.
+(`.github/workflows/docs.yml`). There is no npm package: the registry is the
+product. Never push a version tag by hand.
 
 ## The registry template
 
