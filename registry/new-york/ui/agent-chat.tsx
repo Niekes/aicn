@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  AGENT_MODELS,
   useLocalAgent,
   type AgentMessage,
   type LocalAgentStatus,
@@ -201,17 +202,23 @@ function Composer({
 }
 
 // Below the conversation: the download, its progress, or where the agent stands.
+// "~580 MB", "~2.8 GB".
+function megabytes(bytes: number) {
+  const digits = new Intl.NumberFormat("en", { maximumSignificantDigits: 2 })
+  return bytes < 1e9 ? `~${digits.format(bytes / 1e6)} MB` : `~${digits.format(bytes / 1e9)} GB`
+}
+
+// Below the conversation: the download, its progress, and where the agent stands. While the
+// browser's model answers, the engine's download is still offered.
 function Notice({ agent, size }: { agent: UseLocalAgentResult; size: string }) {
-  // A download that broke off says why, beside the prompt to try again.
-  if (agent.status === "not-downloaded")
-    return (
-      <>
-        <DownloadPrompt size={size} onConfirm={agent.download} />
-        {agent.error && <Status status={agent.status} browser={false} error={agent.error} />}
-      </>
-    )
-  if (agent.status === "downloading") return <DownloadProgress progress={agent.progress} />
-  return <Status status={agent.status} browser={agent.browser} error={agent.error} />
+  const downloads = agent.browser && agent.engine !== "unsupported" ? agent.engine : agent.status
+  return (
+    <>
+      {downloads === "not-downloaded" && <DownloadPrompt size={size} onConfirm={agent.download} />}
+      {downloads === "downloading" && <DownloadProgress progress={agent.progress} />}
+      <Status status={agent.status} browser={agent.browser} error={agent.error} />
+    </>
+  )
 }
 
 /**
@@ -224,8 +231,9 @@ export function AgentChat({
   ...options
 }: AgentChatProps) {
   const agent = useLocalAgent(options)
-  // Only the size of the default model is known; Chrome keeps its own.
-  const size = agent.browser || options.model ? "" : " (~570 MB)"
+  // Chrome sizes and keeps its own model.
+  const model = AGENT_MODELS[options.model ?? "small"]
+  const size = agent.engine === "unsupported" ? "" : ` (${megabytes(model.size)})`
 
   return (
     <div data-slot="agent-chat" className={cn("flex flex-col gap-3", className)}>

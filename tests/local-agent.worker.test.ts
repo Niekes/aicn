@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
-const MODEL = "onnx-community/Qwen3-0.6B-ONNX"
+const MODEL = { repo: "onnx-community/Qwen3-0.6B-ONNX", revision: "abc123" }
 
 const is_cached = vi.fn()
 const generate = vi.fn()
@@ -79,7 +79,11 @@ describe("the local agent worker", () => {
     expect(await send({ type: "probe", model: MODEL, mobile: false })).toEqual([
       { type: "probe", supported: true, cached: true },
     ])
-    expect(is_cached).toHaveBeenCalledWith(MODEL, { dtype: "q4f16", device: "webgpu" })
+    expect(is_cached).toHaveBeenCalledWith(MODEL.repo, {
+      dtype: "q4f16",
+      device: "webgpu",
+      revision: "abc123",
+    })
   })
 
   it.each([
@@ -105,10 +109,10 @@ describe("the local agent worker", () => {
       { type: "progress", progress: 0.5 },
       { type: "ready" },
     ])
-    expect(fromTokenizer).toHaveBeenCalledWith(MODEL)
+    expect(fromTokenizer).toHaveBeenCalledWith(MODEL.repo, { revision: "abc123" })
     expect(fromModel).toHaveBeenCalledWith(
-      MODEL,
-      expect.objectContaining({ dtype: "q4f16", device: "webgpu" })
+      MODEL.repo,
+      expect.objectContaining({ dtype: "q4f16", device: "webgpu", revision: "abc123" })
     )
     expect(generate).toHaveBeenCalledWith({ input_ids: "Hi", max_new_tokens: 1 })
   })

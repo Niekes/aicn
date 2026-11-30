@@ -30,21 +30,25 @@ async function supported(mobile: boolean) {
   return !!adapter?.features.has("shader-f16")
 }
 
-async function cached(id: string) {
+// A repository on Hugging Face, pinned to one commit.
+type Model = { repo: string; revision: string }
+
+async function cached({ repo, revision }: Model) {
   const { ModelRegistry } = await import("@huggingface/transformers")
-  return ModelRegistry.is_cached(id, SETUP)
+  return ModelRegistry.is_cached(repo, { ...SETUP, revision })
 }
 
-async function probe(id: string, mobile: boolean) {
+async function probe(wanted: Model, mobile: boolean) {
   const ok = await supported(mobile)
-  self.postMessage({ type: "probe", supported: ok, cached: ok && (await cached(id)) })
+  self.postMessage({ type: "probe", supported: ok, cached: ok && (await cached(wanted)) })
 }
 
-async function load(id: string) {
+async function load({ repo, revision }: Model) {
   const library = await import("@huggingface/transformers")
-  tokenizer = await library.AutoTokenizer.from_pretrained(id)
-  model = await library.AutoModelForCausalLM.from_pretrained(id, {
+  tokenizer = await library.AutoTokenizer.from_pretrained(repo, { revision })
+  model = await library.AutoModelForCausalLM.from_pretrained(repo, {
     ...SETUP,
+    revision,
     // The model's files are nearly all of the download; the tokenizer's are kilobytes.
     progress_callback: (info: ProgressInfo) => {
       if (info.status === "progress_total")
@@ -82,7 +86,7 @@ async function generate(id: number, messages: Message[], tools: object[]) {
 
 type Data = {
   type: string
-  model: string
+  model: Model
   mobile: boolean
   id: number
   messages: Message[]

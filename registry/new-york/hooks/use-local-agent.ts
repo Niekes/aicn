@@ -3,8 +3,44 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { z } from "zod"
 
-/** The model the agent runs unless told otherwise: Qwen3 0.6B (Apache-2.0) in ONNX, ~570 MB. */
-export const AGENT_MODEL = "onnx-community/Qwen3-0.6B-ONNX"
+/** A model the agent runs: Qwen3 in ONNX with q4f16 weights, pinned to one revision (ADR-0008). */
+export type AgentModel = {
+  /** The repository on Hugging Face. */
+  repo: string
+  /** The commit of the repository the agent loads. */
+  revision: string
+  /** The download, in bytes. */
+  size: number
+  license: string
+  /** Prompts of `scripts/benchmark-agent.mjs` it gets right, of 20. */
+  passed: number
+  /** The median time of one step, in seconds, in Chrome on an Apple M-series GPU. */
+  stepSeconds: number
+  /** When a page should pick it. */
+  use: string
+}
+
+/** The models of the agent, by role; the page picks one with `model`, the small one by default. */
+export const AGENT_MODELS = {
+  small: {
+    repo: "onnx-community/Qwen3-0.6B-ONNX",
+    revision: "79346d370dfae34801d26993fda9ae2372900fd0",
+    size: 583375674,
+    license: "Apache-2.0",
+    passed: 5,
+    stepSeconds: 1.4,
+    use: "The default: a small download and quick steps, but it gets most changes to existing items wrong.",
+  },
+  large: {
+    repo: "onnx-community/Qwen3-4B-ONNX",
+    revision: "ca652ef636e8b121ff4a1607c37ab578cb866987",
+    size: 2846504830,
+    license: "Apache-2.0",
+    passed: 12,
+    stepSeconds: 5.7,
+    use: "Where the change must be right more than quick, on a desktop GPU with several GB of memory.",
+  },
+} satisfies Record<string, AgentModel>
 
 // A message runs at most this many steps before the agent gives up on an answer.
 const MAX_STEPS = 5
@@ -83,7 +119,7 @@ type Turn = {
 
 let shared: Shared = { engine: "checking", nano: "unavailable", progress: 0, chats: {} }
 let worker: Worker | undefined
-let model = AGENT_MODEL
+let model: { repo: string; revision: string } = AGENT_MODELS.small
 const listeners = new Set<() => void>()
 const snapshot = () => shared
 const EMPTY: AgentMessage[] = []
@@ -157,11 +193,17 @@ let generation:
   | undefined
 let requests = 0
 
-function workerStep(turn: Turn, input: Input) {
-  const history = histories.get(turn.owner) ?? []
-  histories.set(turn.owner, history)
+// The conversation as the engine's chat template takes it, whichever engine answered.
+function remember(owner: string, input: Input) {
+  const history = histories.get(owner) ?? []
+  histories.set(owner, history)
   if ("text" in input) history.push({ role: "user", content: input.text })
   else for (const { content } of input.results) history.push({ role: "tool", content })
+  return history
+}
+
+function workerStep(turn: Turn, input: Input) {
+  const history = remember(turn.owner, input)
   const tools = turn.tools.map(({ name, description, input: schema }) => ({
     type: "function",
     function: { name, description, parameters: schemaOf(schema) },
@@ -231,6 +273,11 @@ async function browserStep(turn: Turn, input: Input): Promise<Reply> {
   const answer = contents.flatMap((c) => (c.type === "text" ? [c.value] : [])).join("")
   turn.onText(answer.trim())
   const calls = contents.flatMap((c) => (c.type === "tool-call" ? [c.value] : []))
+  // In the engine's own words, should it take the conversation over once its model is ready.
+  const written = calls.map(({ name, arguments: args }) => {
+    return `<tool_call>\n${JSON.stringify({ name, arguments: args })}\n</tool_call>`
+  })
+  remember(turn.owner, input).push({ role: "assistant", content: [answer, ...written].join("") })
   return { answer: answer.trim(), calls }
 }
 
@@ -331,8 +378,9 @@ function load() {
   worker?.postMessage({ type: "load", model })
 }
 
-function download(browser: boolean) {
-  if (!browser) return load()
+// The engine's model where it can run; elsewhere the browser's, for the browser fallback.
+function download() {
+  if (shared.engine !== "unsupported") return load()
   update({ nano: "downloading", progress: 0, error: undefined })
   browserModel()!
     .create({
@@ -367,8 +415,7 @@ function failed(text: string) {
 }
 
 async function probed(supported: boolean, cached: boolean) {
-  if (supported) return update({ engine: cached ? "downloaded" : "not-downloaded" })
-  update({ engine: "unsupported" })
+  update({ engine: !supported ? "unsupported" : cached ? "downloaded" : "not-downloaded" })
   const nano = await browserModel()
     ?.availability(NANO)
     .catch(() => "unavailable" as const)
@@ -418,10 +465,11 @@ function onPhoneOrTablet() {
 }
 
 // The first hook of the page starts the worker, with its model.
-function subscribe(listener: () => void, wanted: string) {
+function subscribe(listener: () => void, wanted: keyof typeof AGENT_MODELS) {
   listeners.add(listener)
   if (!worker) {
-    model = wanted
+    const { repo, revision } = AGENT_MODELS[wanted]
+    model = { repo, revision }
     worker = new Worker(new URL("./local-agent.worker.ts", import.meta.url), { type: "module" })
     worker.onmessage = received
     worker.postMessage({ type: "probe", model, mobile: onPhoneOrTablet() })
@@ -429,14 +477,20 @@ function subscribe(listener: () => void, wanted: string) {
   return () => listeners.delete(listener)
 }
 
+// Until the engine's model is downloaded, the browser's answers - if it needs no download itself.
+const UNTIL_READY = new Set<EngineStatus>(["not-downloaded", "downloading"])
+
 function statusOf(state: Shared, owner: string, browserFallback: boolean) {
-  const browser = browserFallback && state.engine === "unsupported" && state.nano !== "unavailable"
+  const browser =
+    browserFallback &&
+    ((state.engine === "unsupported" && state.nano !== "unavailable") ||
+      (UNTIL_READY.has(state.engine) && state.nano === "available"))
   let status: LocalAgentStatus = state.engine
   // A message waits while the model loads from the cache.
   if (state.running === owner) status = state.engine === "loading" ? "loading" : "running"
   else if (state.running) status = "busy"
   else if (browser) status = NANO_STATUS[state.nano as Exclude<Nano, "unavailable">]
-  return { status, browser }
+  return { status, browser, engine: state.engine }
 }
 
 const NANO_STATUS = {
@@ -524,18 +578,18 @@ export type UseLocalAgentOptions = {
    */
   instructions?: string
   /**
-   * The model on Hugging Face, in ONNX with q4f16 weights; the first hook of the page picks it.
-   * @defaultValue AGENT_MODEL
+   * The model, by role, from `AGENT_MODELS`; the first hook of the page picks it.
+   * @defaultValue "small"
    */
-  model?: string
+  model?: keyof typeof AGENT_MODELS
   /**
    * Registers the tools with WebMCP (`document.modelContext`), for agents of the browser.
    * @defaultValue false
    */
   webmcp?: boolean
   /**
-   * Where the model cannot run, answers with the browser's built-in model instead (Chrome's
-   * Prompt API), if it calls tools. It runs on the device too.
+   * Answers with the browser's built-in model (Chrome's Prompt API), if it calls tools, where the
+   * engine cannot run, and until its model is downloaded where it can. It runs on the device too.
    * @defaultValue false
    */
   browserFallback?: boolean
@@ -544,6 +598,8 @@ export type UseLocalAgentOptions = {
 export type UseLocalAgentResult = {
   /** Where the engine and this hook's conversation stand. */
   status: LocalAgentStatus
+  /** Where the engine stands, apart from this conversation: its model download, for one. */
+  engine: LocalAgentStatus
   /** Whether the browser's built-in model answers, not the engine. */
   browser: boolean
   /** How much of the model download is done, from 0 to 1. */
@@ -552,7 +608,8 @@ export type UseLocalAgentResult = {
   messages: AgentMessage[]
   /** What went wrong last, if anything. */
   error?: string
-  /** Starts the one-time model download, once the user confirmed it. */
+  /** Starts the one-time download of the engine's model - or the browser's, where the engine
+   * cannot run - once the user confirmed it. */
   download: () => void
   /** Sends a message; the agent calls tools, then answers. */
   send: (text: string) => void
@@ -569,7 +626,7 @@ export type UseLocalAgentResult = {
 export function useLocalAgent({
   tools,
   instructions,
-  model: wanted = AGENT_MODEL,
+  model: wanted = "small",
   webmcp = false,
   browserFallback = false,
 }: UseLocalAgentOptions): UseLocalAgentResult {
@@ -577,15 +634,16 @@ export function useLocalAgent({
   useWebMCP(tools, webmcp)
   const subscribeTo = useCallback((listener: () => void) => subscribe(listener, wanted), [wanted])
   const state = useSyncExternalStore(subscribeTo, snapshot, snapshot)
-  const { status, browser } = statusOf(state, owner, browserFallback)
+  const { status, browser, engine } = statusOf(state, owner, browserFallback)
 
   return {
     status,
+    engine,
     browser,
     progress: state.progress,
     messages: state.chats[owner] ?? EMPTY,
     error: state.error,
-    download: () => download(browser),
+    download,
     send: (text) => send({ owner, ...latest.current, browser }, text, browserFallback),
     stop: () => stop(owner),
     reset: () => reset(owner),

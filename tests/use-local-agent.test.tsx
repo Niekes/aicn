@@ -73,15 +73,17 @@ describe("useLocalAgent", () => {
       maxTouchPoints: 0,
       ...agent,
     })
-    const { useLocalAgent, tools, AGENT_MODEL } = await load()
+    const { useLocalAgent, tools, AGENT_MODELS } = await load()
     renderHook(() => useLocalAgent({ tools }))
-    expect(FakeWorker.last.sent).toEqual([{ type: "probe", model: AGENT_MODEL, mobile }])
+    const { repo, revision } = AGENT_MODELS.small
+    expect(FakeWorker.last.sent).toEqual([{ type: "probe", model: { repo, revision }, mobile }])
   })
 
-  it("runs the model the page names", async () => {
-    const { useLocalAgent, tools } = await load()
-    renderHook(() => useLocalAgent({ tools, model: "onnx-community/Qwen3-4B-ONNX" }))
-    expect(FakeWorker.last.sent[0]).toMatchObject({ model: "onnx-community/Qwen3-4B-ONNX" })
+  it("runs the large model if the page asks for it", async () => {
+    const { useLocalAgent, tools, AGENT_MODELS } = await load()
+    renderHook(() => useLocalAgent({ tools, model: "large" }))
+    const { repo, revision } = AGENT_MODELS.large
+    expect(FakeWorker.last.sent[0]).toMatchObject({ model: { repo, revision } })
   })
 
   it("says so where the browser cannot run the engine", async () => {
@@ -94,7 +96,7 @@ describe("useLocalAgent", () => {
   })
 
   it("downloads the model only once asked to, and reports how far it got", async () => {
-    const { useLocalAgent, tools, AGENT_MODEL } = await load()
+    const { useLocalAgent, tools, AGENT_MODELS } = await load()
     const { result } = renderHook(() => useLocalAgent({ tools }))
     FakeWorker.last.reply({ type: "probe", supported: true, cached: false })
     expect(result.current.status).toBe("not-downloaded")
@@ -102,7 +104,8 @@ describe("useLocalAgent", () => {
     expect(FakeWorker.last.sent).toHaveLength(1)
 
     act(() => result.current.download())
-    expect(FakeWorker.last.sent.at(-1)).toEqual({ type: "load", model: AGENT_MODEL })
+    const { repo, revision } = AGENT_MODELS.small
+    expect(FakeWorker.last.sent.at(-1)).toEqual({ type: "load", model: { repo, revision } })
     FakeWorker.last.reply({ type: "progress", progress: 0.25 })
     expect(result.current).toMatchObject({ status: "downloading", progress: 0.25 })
     FakeWorker.last.reply({ type: "ready" })
@@ -447,6 +450,72 @@ describe("useLocalAgent with the browser fallback", () => {
       "assistant",
     ])
     expect(result.current.status).toBe("browser-fallback")
+  })
+
+  it("answers with the browser's model until the engine's is downloaded, then with the engine", async () => {
+    const { session } = stubLanguageModel()
+    const { useLocalAgent, tools, AGENT_MODELS } = await load()
+    const { result } = renderHook(() => useLocalAgent({ tools, browserFallback: true }))
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: false })
+    await settle()
+    expect(result.current).toMatchObject({
+      status: "browser-fallback",
+      browser: true,
+      engine: "not-downloaded",
+    })
+
+    session.prompt
+      .mockResolvedValueOnce([
+        { type: "tool-call", value: { callId: "c1", name: "add_task", arguments: { title: "A" } } },
+      ])
+      .mockResolvedValueOnce([{ type: "text", value: "Added it." }])
+    act(() => result.current.send("Add a task"))
+    await settle()
+    expect(added).toHaveBeenCalledWith("A")
+
+    act(() => result.current.download())
+    const { repo, revision } = AGENT_MODELS.small
+    expect(FakeWorker.last.sent.at(-1)).toEqual({ type: "load", model: { repo, revision } })
+    FakeWorker.last.reply({ type: "progress", progress: 0.5 })
+    expect(result.current).toMatchObject({
+      status: "browser-fallback",
+      engine: "downloading",
+      progress: 0.5,
+    })
+
+    // Once the model is ready, the engine takes the next message, and the conversation so far.
+    FakeWorker.last.reply({ type: "ready" })
+    expect(result.current).toMatchObject({ status: "ready", browser: false, engine: "ready" })
+    act(() => result.current.send("Thanks"))
+    const request = await generate(FakeWorker.last, "You are welcome.")
+    expect(request.messages.slice(1)).toEqual([
+      { role: "user", content: "Add a task" },
+      {
+        role: "assistant",
+        content: '<tool_call>\n{"name":"add_task","arguments":{"title":"A"}}\n</tool_call>',
+      },
+      { role: "tool", content: '"Done."' },
+      { role: "assistant", content: "Added it." },
+      { role: "user", content: "Thanks" },
+    ])
+  })
+
+  it("does not download the browser's model where the engine can run", async () => {
+    stubLanguageModel("downloadable")
+    const { useLocalAgent, tools } = await load()
+    const { result } = renderHook(() => useLocalAgent({ tools, browserFallback: true }))
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: false })
+    await settle()
+    expect(result.current).toMatchObject({ status: "not-downloaded", browser: false })
+  })
+
+  it("leaves the engine to answer once its model is cached", async () => {
+    stubLanguageModel()
+    const { useLocalAgent, tools } = await load()
+    const { result } = renderHook(() => useLocalAgent({ tools, browserFallback: true }))
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: true })
+    await settle()
+    expect(result.current).toMatchObject({ status: "downloaded", browser: false })
   })
 
   it("drops the browser's session when stopped", async () => {

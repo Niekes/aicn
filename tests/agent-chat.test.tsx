@@ -7,7 +7,7 @@ import { FakeWorker, stubBrowser, stubLanguageModel } from "./fakes"
 
 const added = vi.fn()
 
-async function chat(props: { model?: string; browserFallback?: boolean } = {}) {
+async function chat(props: { model?: "small" | "large"; browserFallback?: boolean } = {}) {
   vi.resetModules()
   const { AgentChat } = await import("@/registry/new-york/ui/agent-chat")
   const { defineTool } = await import("@/registry/new-york/hooks/use-local-agent")
@@ -52,7 +52,7 @@ describe("AgentChat", () => {
   it("asks before it downloads the model, then shows the download", async () => {
     const worker = await chat()
     worker.reply({ type: "probe", supported: true, cached: false })
-    expect(screen.getByText(/Download the model \(~570 MB\)\?/)).toBeTruthy()
+    expect(screen.getByText(/Download the model \(~580 MB\)\?/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "Send" })).toHaveProperty("disabled", true)
 
     fireEvent.click(screen.getByRole("button", { name: "Download" }))
@@ -70,10 +70,23 @@ describe("AgentChat", () => {
     expect(screen.getByRole("alert").textContent).toBe("Out of memory.")
   })
 
-  it("names no size for a model of the page's own", async () => {
-    const worker = await chat({ model: "onnx-community/Qwen3-4B-ONNX" })
+  it("names the size of the large model", async () => {
+    const worker = await chat({ model: "large" })
     worker.reply({ type: "probe", supported: true, cached: false })
-    expect(screen.getByText(/Download the model\? It downloads once/)).toBeTruthy()
+    expect(screen.getByText(/Download the model \(~2\.8 GB\)\?/)).toBeTruthy()
+  })
+
+  it("answers with Chrome's model while it offers the download", async () => {
+    stubLanguageModel()
+    const worker = await chat({ browserFallback: true })
+    worker.reply({ type: "probe", supported: true, cached: false })
+    await settle()
+    expect(screen.getByRole("status").textContent).toMatch(/Chrome's built-in model/)
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Download" }))
+    worker.reply({ type: "progress", progress: 0.3 })
+    expect(screen.getByText("30%")).toBeTruthy()
+    expect(screen.getByRole("status").textContent).toMatch(/Chrome's built-in model/)
   })
 
   it("says where the agent cannot run", async () => {

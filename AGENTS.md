@@ -146,7 +146,7 @@ decisions in `docs/adr/`.
 ### Local agent
 
 The terms are in `GLOSSARY.md` (agent, tool, tool call, step, answer) and
-the decision in ADR-0007.
+the decision in ADR-0009.
 
 - **One language model per page**, beside the speech engine:
   `use-local-agent.ts` keeps its worker, model state and conversations in
@@ -161,6 +161,13 @@ the decision in ADR-0007.
   `{ error }`, at most five steps.
 - **Tools are defined once** with `defineTool`; `webmcp` registers the same
   ones with `document.modelContext`.
+- **Two models** (ADR-0008): `AGENT_MODELS` beside the hook, Qwen3 0.6B
+  small and 4B large, each pinned to a revision; `scripts/benchmark-agent.mjs`
+  measures them by hand in real Chrome (`pnpm benchmark:agent`, with
+  `pnpm docs:dev --port 5317` running).
+- **The browser fallback** (ADR-0007): Chrome's Prompt API where the engine
+  cannot run, and until its model is downloaded; the conversation is kept in
+  the engine's format, so the engine takes it over.
 
 ### Code style
 

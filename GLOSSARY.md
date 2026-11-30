@@ -45,10 +45,12 @@ agent.
 _Avoid_: backend, provider, recognizer, ASR
 
 **Browser fallback**:
-The browser's own model, which takes over where the engine cannot run, if
-the page turns it on: its speech recognition for a dictation, which need not
-run on the device - the audio may go to the browser's maker - or its
-language model for the agent, which runs on the device.
+The browser's own model, if the page turns it on: it takes over where the
+engine cannot run, and until the engine's model download is confirmed and
+finished where it can. For a dictation it is the browser's speech
+recognition, on the device where the browser offers that, else the audio may
+go to the browser's maker; for the agent it is the browser's language model,
+which runs on the device.
 _Avoid_: native engine, Web Speech engine, cloud mode
 
 ## Agent

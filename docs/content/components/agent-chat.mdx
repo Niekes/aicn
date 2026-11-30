@@ -4,6 +4,7 @@ description: A chat with an agent that runs in the browser and changes the page 
 ---
 
 import AgentChatDemo from "@/docs/examples/agent-chat-demo"
+import { AGENT_MODELS } from "@/hooks/use-local-agent"
 
 <Tabs items={["Preview", "Code"]}>
   <Tab value="Preview">
@@ -61,7 +62,7 @@ The chat first asks to download the model, once. Then type what you want - "add 
 
 ## How it works
 
-- **The model** is [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) (Apache-2.0) in the ONNX export of [`onnx-community/Qwen3-0.6B-ONNX`](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX), in 4-bit weights (`q4f16`, ~570 MB), run by [Transformers.js](https://huggingface.co/docs/transformers.js) on WebGPU in a Web Worker. It downloads from Hugging Face once the reader confirms it, and Transformers.js keeps it in the browser's cache. No text leaves the browser.
+- **The model** is Qwen3 (Apache-2.0) in an ONNX export of `onnx-community`, in 4-bit weights (`q4f16`) - the small one unless the page picks the large one, see [the models](#the-models) - run by [Transformers.js](https://huggingface.co/docs/transformers.js) on WebGPU in a Web Worker. It downloads from Hugging Face once the reader confirms it, and Transformers.js keeps it in the browser's cache. No text leaves the browser.
 - **The agent loop** runs on the page: the model reads the conversation and the tools' JSON Schemas through its chat template, with thinking turned off, and answers or calls tools in `<tool_call>` tags. Each call's arguments are checked against the tool's schema before it runs; a call that fails - invalid arguments, an unknown tool, an error the tool throws - goes back to the model as `{ "error": ... }`, so it can try again. A message runs at most 5 steps; after that the chat says it stopped.
 - **The system prompt** is short: your `instructions`, the rule to change the page only through tools, and today's date.
 
@@ -73,15 +74,51 @@ Only the current shape of the draft is supported, `document.modelContext`; the o
 
 ## The browser fallback
 
-Where the model cannot run - a phone, a tablet, a browser without WebGPU and 16-bit floats - the chat says so. With `browserFallback`, it answers there with the browser's built-in model instead, Chrome's [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano), if it can call tools; that model runs on the device too, and the chat says it is in use. Its download, if it needs one, is confirmed the same way. Tool use in the Prompt API is a draft, so where Chrome does not offer it, the chat stays unsupported.
+With `browserFallback`, the chat answers with the browser's built-in model, Chrome's [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano), if it can call tools - that model runs on the device too, and the chat says it is in use:
 
-## Another model
+- **Where the model cannot run** - a phone, a tablet, a browser without WebGPU and 16-bit floats. If Chrome's model needs a download there, it is confirmed the same way.
+- **Until the model is downloaded** where it can run, if Chrome's model is on the device already: the reader can chat at once, while the download prompt stays. Once the model is ready, it takes the next message and the conversation so far; an answer under way finishes with Chrome's model.
 
-`model` takes another Qwen3 export of `onnx-community` with `q4f16` weights. `onnx-community/Qwen3-4B-ONNX` (~2.8 GB, its weights in external data files) should call tools better, on a GPU with several GB of memory; it is not tested here. `onnx-community/Qwen3-1.7B-ONNX` does not work: its weights are one 1.43 GB file, and the ONNX runtime runs out of WebAssembly memory creating the session. The first chat or hook of the page picks the model.
+Without it, the chat says where the model cannot run, and waits for the download where it can. Tool use in the Prompt API is a draft, so where Chrome does not offer it, nothing changes.
+
+## The models
+
+Two models, by role (ADR-0008): the small one by default, the large one with `model="large"`. The first chat or hook of the page picks it. The numbers come from `scripts/benchmark-agent.mjs`: 20 prompts on the demo's task list in Chrome on an Apple M-series GPU, each right only if the list ends up as asked.
+
+<table>
+  <thead>
+    <tr>
+      <th>Role</th>
+      <th>Model</th>
+      <th>Download</th>
+      <th>Prompts right</th>
+      <th>Step</th>
+      <th>Use it</th>
+    </tr>
+  </thead>
+  <tbody>
+    {Object.entries(AGENT_MODELS).map(([role, model]) => (
+      <tr key={role}>
+        <td>
+          <code>{role}</code>
+        </td>
+        <td>
+          <a href={`https://huggingface.co/${model.repo}`}>{model.repo.split("/")[1]}</a>
+        </td>
+        <td>{(model.size / 1e9).toFixed(1)} GB</td>
+        <td>{model.passed} of 20</td>
+        <td>{model.stepSeconds} s</td>
+        <td>{model.use}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+A message takes a step to call its tools and one to answer. Qwen3 1.7B is no model here: its weights are one 1.43 GB file, and the ONNX runtime runs out of WebAssembly memory creating the session.
 
 ## Limits
 
-- The model is small: it may call the wrong tool, leave an argument out - "tomorrow" may come out as today - or answer without one. A clear description per tool, and few tools, help most.
+- The models are small: they may call the wrong tool, leave an argument out - "tomorrow" may come out as today - change a task without looking its id up, or answer without a call. The small model gets most changes to existing tasks wrong. A clear description per tool, and few tools, help most.
 - The conversation stays in memory while the chat is on the page, and is not shortened: a long chat slows down and may outgrow the model's context.
 - Desktop browsers with WebGPU and `shader-f16` only, and a GPU with a few GB of memory.
 
