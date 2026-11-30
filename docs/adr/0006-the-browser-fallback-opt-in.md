@@ -1,5 +1,7 @@
 # The browser fallback, opt-in
 
+Status: since [ADR-0008](0008-the-cpu-fallback-on-wasm.md) a desktop without WebGPU and `shader-f16` runs the engine on the CPU; the fallback is left for phones and tablets.
+
 Context: ADR-0001 rejected the Web Speech API because Chrome sends the audio
 to a server. Where the engine cannot run - a phone, a tablet, an iPad, a
 browser without WebGPU and `shader-f16` (ADR-0005) - the input says so and

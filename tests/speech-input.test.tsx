@@ -65,7 +65,7 @@ const mic = () => screen.getByRole("button", { name: /dictation/ })
 
 // Clicks the mic with the caret at `at` and lets the cached model load.
 async function dictate(worker: FakeWorker, field: HTMLTextAreaElement, at: number) {
-  worker.reply({ type: "probe", supported: true, cached: true })
+  worker.reply({ type: "probe", supported: true, cached: true, live: true })
   field.setSelectionRange(at, at)
   fireEvent.click(mic())
   expect(screen.getByRole("status").textContent).toBe("Loading the speech model…")
@@ -90,7 +90,7 @@ describe("SpeechInput", () => {
 
   it("asks before it downloads the model, then shows how far it got", async () => {
     const { worker } = await mount()
-    worker.reply({ type: "probe", supported: true, cached: false })
+    worker.reply({ type: "probe", supported: true, cached: false, live: true })
 
     fireEvent.click(mic())
     fireEvent.click(screen.getByRole("button", { name: "Not now" }))
@@ -108,6 +108,21 @@ describe("SpeechInput", () => {
 
     worker.reply({ type: "ready" })
     expect(mic().hasAttribute("disabled")).toBe(false)
+  })
+
+  it("on the CPU, names the smaller download and says the text comes at the stop", async () => {
+    const { worker } = await mount()
+    worker.reply({ type: "probe", supported: true, cached: false, live: false, size: 670488135 })
+    fireEvent.click(mic())
+    expect(screen.getByText(/The model \(~0\.7 GB\) downloads once/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }))
+    worker.reply({ type: "ready" })
+    fireEvent.click(mic())
+    await act(async () => {})
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^Listening… The text comes when you stop/
+    )
   })
 
   it("shows the live text at the cursor and puts the final text there", async () => {
@@ -145,7 +160,7 @@ describe("SpeechInput", () => {
 
   it("cancels with Escape while the model still loads", async () => {
     const { worker, field } = await mount("Hello")
-    worker.reply({ type: "probe", supported: true, cached: true })
+    worker.reply({ type: "probe", supported: true, cached: true, live: true })
     fireEvent.click(mic())
     fireEvent.keyDown(field, { key: "Escape" })
     worker.reply({ type: "ready" })
@@ -155,23 +170,21 @@ describe("SpeechInput", () => {
 
   it("says why it cannot dictate in this browser", async () => {
     const { worker } = await mount()
-    worker.reply({ type: "probe", supported: false, cached: false })
-    expect(screen.getByRole("status").textContent).toMatch(
-      /desktop computer whose browser runs WebGPU with 16-bit floats/
-    )
+    worker.reply({ type: "probe", supported: false, cached: false, live: true })
+    expect(screen.getByRole("status").textContent).toMatch(/needs a desktop computer/)
     expect(mic().hasAttribute("disabled")).toBe(true)
   })
 
   it("reports what went wrong", async () => {
     const { worker } = await mount()
-    worker.reply({ type: "probe", supported: true, cached: true })
+    worker.reply({ type: "probe", supported: true, cached: true, live: true })
     worker.reply({ type: "error", message: "No GPU memory." })
     expect(screen.getByRole("alert").textContent).toBe("No GPU memory.")
   })
 
   it("stays off while the field is disabled", async () => {
     const { worker } = await mount("", { disabled: true })
-    worker.reply({ type: "probe", supported: true, cached: true })
+    worker.reply({ type: "probe", supported: true, cached: true, live: true })
     expect(mic().hasAttribute("disabled")).toBe(true)
   })
 })
@@ -181,7 +194,7 @@ describe("SpeechInput with the browser fallback", () => {
 
   it("says the browser's speech recognition hears the dictation, and dictates at the cursor", async () => {
     const { changes, worker, field } = await mount("Hello world", { browserFallback: true })
-    worker.reply({ type: "probe", supported: false, cached: false })
+    worker.reply({ type: "probe", supported: false, cached: false, live: true })
     expect(screen.getByRole("status").textContent).toMatch(
       /browser's speech recognition.*leave this device/
     )
@@ -202,7 +215,7 @@ describe("SpeechInput with the browser fallback", () => {
 
   it("cancels with Escape", async () => {
     const { changes, worker, field } = await mount("Hello", { browserFallback: true })
-    worker.reply({ type: "probe", supported: false, cached: false })
+    worker.reply({ type: "probe", supported: false, cached: false, live: true })
     fireEvent.click(mic())
     FakeRecognition.last.hear("big")
     fireEvent.keyDown(field, { key: "Escape" })
@@ -213,8 +226,8 @@ describe("SpeechInput with the browser fallback", () => {
 
   it("keeps the notice where the page leaves it off", async () => {
     const { worker } = await mount()
-    worker.reply({ type: "probe", supported: false, cached: false })
-    expect(screen.getByRole("status").textContent).toMatch(/WebGPU with 16-bit floats/)
+    worker.reply({ type: "probe", supported: false, cached: false, live: true })
+    expect(screen.getByRole("status").textContent).toMatch(/needs a desktop computer/)
     expect(mic().hasAttribute("disabled")).toBe(true)
   })
 })

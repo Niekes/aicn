@@ -31,6 +31,10 @@ type Dictation = {
 type Shared = {
   engine: EngineStatus
   progress: number
+  // Whether passes are quick enough for live text; on the CPU they are not (ADR-0008).
+  live: boolean
+  // The size of the model download in bytes.
+  size: number
   error?: string
   dictation?: Dictation
 }
@@ -77,7 +81,7 @@ registerProcessor("speech-to-text-recorder", class extends AudioWorkletProcessor
   }
 })`)}`
 
-let shared: Shared = { engine: "checking", progress: 0 }
+let shared: Shared = { engine: "checking", progress: 0, live: true, size: 0 }
 let worker: Worker | undefined
 const listeners = new Set<() => void>()
 
@@ -178,7 +182,9 @@ async function begin(owner: string, callback: (text: string) => void) {
     // Stopped or cancelled while the browser asked for the microphone.
     if (shared.dictation?.owner !== owner || shared.dictation.phase !== "recording") return close()
     closeMic = close
-    timer = setTimeout(transcribe, PASS_MS)
+    // shortcut: without live text one pass at the stop covers the whole dictation, unfrozen; a
+    // dictation of many minutes on the CPU waits long for it: pass in windows if readers do that.
+    if (shared.live) timer = setTimeout(transcribe, PASS_MS)
   } catch {
     end()
     update({ error: NO_MIC })
@@ -255,7 +261,7 @@ function end() {
 function received({ data }: MessageEvent) {
   if (data.type === "probe") {
     const engine = !data.supported ? "unsupported" : data.cached ? "downloaded" : "not-downloaded"
-    update({ engine })
+    update({ engine, live: data.live, size: data.size })
   } else if (data.type === "progress") {
     update({ engine: "downloading", progress: data.progress })
   } else if (data.type === "ready") {
@@ -353,6 +359,10 @@ export type UseSpeechToTextResult = {
   progress: number
   /** The provisional text of this input's dictation. */
   liveText: string
+  /** Whether the text shows while the user speaks; on the CPU it comes when the dictation stops. */
+  live: boolean
+  /** The size of the one-time model download, in bytes. */
+  downloadSize: number
   /** What went wrong last, if anything. */
   error?: string
   /** Starts the one-time model download, once the user confirmed it. */
@@ -388,6 +398,8 @@ export function useSpeechToText({
     status: statusOf(state, owner, browserFallback),
     progress: state.progress,
     liveText: state.dictation?.owner === owner ? state.dictation.liveText : "",
+    live: state.live,
+    downloadSize: state.size,
     error: state.error,
     download: load,
     start: () => void start(owner, (text) => final.current(text), browserFallback),

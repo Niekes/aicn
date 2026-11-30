@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks the browser-ai registry template.
+ * Checks the aicn registry template.
  *
  * The template is the shape of the registry, not just its behaviour:
  *
@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const DIRS = { "registry:ui": "registry/new-york/ui", "registry:hook": "registry/new-york/hooks" }
-const OWN = "niekes/browser-ai/"
+const OWN = "niekes/aicn/"
 
 /** @type {string[]} */
 const violations = []

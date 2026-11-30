@@ -1,47 +1,47 @@
 <p align="center">
-  <a href="https://github.com/sponsors/niekes"><img src="https://img.shields.io/badge/Sponsor_browser--ai-EA4AAA?logo=githubsponsors&logoColor=white&style=for-the-badge" alt="Sponsor browser-ai"></a>
+  <a href="https://github.com/sponsors/niekes"><img src="https://img.shields.io/badge/Sponsor_aicn-EA4AAA?logo=githubsponsors&logoColor=white&style=for-the-badge" alt="Sponsor aicn"></a>
 </p>
 
 <p align="center">
-  <strong>Local AI components for <a href="https://ui.shadcn.com">shadcn/ui</a>.</strong><br>
+  <strong>Local-first AI components for <a href="https://ui.shadcn.com">shadcn/ui</a>.</strong><br>
   The model runs in the browser: nothing leaves the machine, and there is no server to pay for.<br>
   Free and open source, kept alive by one maintainer and the people who sponsor the work.
 </p>
 
 <p align="center">
-  <a href="https://github.com/niekes/browser-ai/actions/workflows/main.yml"><img src="https://github.com/niekes/browser-ai/actions/workflows/main.yml/badge.svg" alt="Build"></a>
-  <a href="https://github.com/niekes/browser-ai/actions/workflows/main.yml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fniekes%2Fbrowser-ai%2Fmain%2F.github%2Fbadges%2Fcoverage.json" alt="Coverage"></a>
-  <a href="https://fallow.tools/docs/explanations/health/"><img src="https://raw.githubusercontent.com/niekes/browser-ai/main/.github/badges/health.svg" alt="fallow health"></a>
+  <a href="https://github.com/niekes/aicn/actions/workflows/main.yml"><img src="https://github.com/niekes/aicn/actions/workflows/main.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/niekes/aicn/actions/workflows/main.yml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fniekes%2Faicn%2Fmain%2F.github%2Fbadges%2Fcoverage.json" alt="Coverage"></a>
+  <a href="https://fallow.tools/docs/explanations/health/"><img src="https://raw.githubusercontent.com/niekes/aicn/main/.github/badges/health.svg" alt="fallow health"></a>
   <a href="https://ui.shadcn.com/docs/registry"><img src="https://img.shields.io/badge/shadcn-registry-000000?logo=shadcnui&logoColor=white" alt="shadcn registry"></a>
   <a href="https://www.npmjs.com/package/parakeet.js"><img src="https://img.shields.io/npm/v/parakeet.js?label=parakeet.js" alt="parakeet.js version"></a>
-  <a href="https://github.com/niekes/browser-ai/blob/main/LICENSE"><img src="https://img.shields.io/github/license/niekes/browser-ai" alt="License"></a>
+  <a href="https://github.com/niekes/aicn/blob/main/LICENSE"><img src="https://img.shields.io/github/license/niekes/aicn" alt="License"></a>
   <img src="https://img.shields.io/badge/TypeScript-Ready-blue" alt="TypeScript">
-  <a href="https://github.com/niekes/browser-ai"><img src="https://img.shields.io/github/stars/niekes/browser-ai" alt="GitHub stars"></a>
+  <a href="https://github.com/niekes/aicn"><img src="https://img.shields.io/github/stars/niekes/aicn" alt="GitHub stars"></a>
   <a href="https://github.com/sponsors/niekes"><img src="https://img.shields.io/github/sponsors/niekes?logo=GitHub+Sponsors&logoColor=%23EA4AAA&style=flat" alt="GitHub Sponsors"></a>
 </p>
 
 <p align="center">
-  <a href="https://niekes.github.io/browser-ai/docs">Docs</a> ·
-  <a href="https://niekes.github.io/browser-ai/docs/installation">Installation</a> ·
-  <a href="https://niekes.github.io/browser-ai/docs/components">Components</a> ·
-  <a href="https://niekes.github.io/browser-ai/docs/how-it-works">How it works</a>
+  <a href="https://niekes.github.io/aicn/docs">Docs</a> ·
+  <a href="https://niekes.github.io/aicn/docs/installation">Installation</a> ·
+  <a href="https://niekes.github.io/aicn/docs/components">Components</a> ·
+  <a href="https://niekes.github.io/aicn/docs/how-it-works">How it works</a>
 </p>
 
 ---
 
 <table>
     <tr style="background-color: #f6f8fa">
-        <td><a target="_blank" href="https://niekes.github.io/browser-ai/docs/components/speech-input"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/examples/speech-input-dark.gif"><img src="assets/examples/speech-input-light.gif" alt="Speech Input"></picture></a></td>
+        <td><a target="_blank" href="https://niekes.github.io/aicn/docs/components/speech-input"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/examples/speech-input-dark.gif"><img src="assets/examples/speech-input-light.gif" alt="Speech Input"></picture></a></td>
     </tr>
 </table>
 
-A textarea that takes dictation: the words show at the cursor while you talk, and the final text lands there when you stop. [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) runs on the GPU through WebGPU, in desktop browsers with 16-bit floats: Chrome, Edge, Firefox and Safari. The model is about 1.3 GB: it downloads once the reader confirms it, and stays in the browser.
+A textarea that takes dictation: the words show at the cursor while you talk, and the final text lands there when you stop. [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) runs in Chrome, Edge, Firefox and Safari on the desktop: on the GPU through WebGPU, else on the CPU through WebAssembly, without live text. The model is about 1.3 GB, 0.7 GB for the CPU: it downloads once the reader confirms it, and stays in the browser.
 
-## Sponsor browser-ai
+## Sponsor aicn
 
-**browser-ai** is free, and it always will be. There is no company behind it — just one maintainer working in spare time — so the cost of keeping it alive is paid for by the people who depend on it.
+**aicn** is free, and it always will be. There is no company behind it — just one maintainer working in spare time — so the cost of keeping it alive is paid for by the people who depend on it.
 
-If browser-ai saves you time, [become a sponsor](https://github.com/sponsors/niekes).
+If aicn saves you time, [become a sponsor](https://github.com/sponsors/niekes).
 
 | Tier        | What you get                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------- |
@@ -66,16 +66,16 @@ Thank you to the people who make this possible. Sponsors at $25/mo and above get
 
 <!-- New sponsors go below this line, one per line. -->
 
-## Using browser-ai
+## Using aicn
 
 ```bash
-npx shadcn@latest add niekes/browser-ai/speech-input        # the textarea that takes dictation
-npx shadcn@latest add niekes/browser-ai/use-speech-to-text  # the hook behind it, for a UI of your own
+npx shadcn@latest add niekes/aicn/speech-input        # the textarea that takes dictation
+npx shadcn@latest add niekes/aicn/use-speech-to-text  # the hook behind it, for a UI of your own
 ```
 
-Everything else lives in the [documentation](https://niekes.github.io/browser-ai/docs): [installation](https://niekes.github.io/browser-ai/docs/installation), the [components](https://niekes.github.io/browser-ai/docs/components) and [how it works](https://niekes.github.io/browser-ai/docs/how-it-works). For an AI assistant, [llms.txt](https://niekes.github.io/browser-ai/llms.txt) lists every page and [llms-full.txt](https://niekes.github.io/browser-ai/llms-full.txt) holds them all.
+Everything else lives in the [documentation](https://niekes.github.io/aicn/docs): [installation](https://niekes.github.io/aicn/docs/installation), the [components](https://niekes.github.io/aicn/docs/components) and [how it works](https://niekes.github.io/aicn/docs/how-it-works). For an AI assistant, [llms.txt](https://niekes.github.io/aicn/llms.txt) lists every page and [llms-full.txt](https://niekes.github.io/aicn/llms-full.txt) holds them all.
 
-browser-ai is not affiliated with shadcn/ui.
+aicn is not affiliated with shadcn/ui.
 
 ## Licenses
 
@@ -87,4 +87,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=niekes/browser-ai&type=date&legend=bottom-right)](https://www.star-history.com/#niekes/browser-ai&type=date&legend=bottom-right)
+[![Star History Chart](https://api.star-history.com/svg?repos=niekes/aicn&type=date&legend=bottom-right)](https://www.star-history.com/#niekes/aicn&type=date&legend=bottom-right)
