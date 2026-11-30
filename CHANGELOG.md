@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the old docs.
 - Every component runs on the device in the current Chrome, Edge, Safari and
   Firefox on the desktop (ADR-0007); the end-to-end test runs in all four.
+- The engine runs Parakeet Ultra, moondream's post-trained Parakeet TDT
+  0.6B v3: fewer word errors on every set its card names, most in other
+  languages than English, in noise and on long recordings. The download is
+  about 1.2 GB instead of 1.3 GB on the GPU; a reader who confirmed the old
+  model is asked again, as the new one is not in the cache yet, and the old
+  model is removed from the browser's storage on the next visit.
 
 ## [0.2.0] - 2026-11-26
 

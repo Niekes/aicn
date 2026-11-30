@@ -1,6 +1,6 @@
 # One engine: Parakeet on WebGPU
 
-Status: the Web Speech API part is reopened by [ADR-0006](0006-the-browser-fallback-opt-in.md).
+Status: the Web Speech API part is reopened by [ADR-0006](0006-the-browser-fallback-opt-in.md), the one-model part by [ADR-0010](0010-two-models-per-feature-benchmarked.md) (proposed). The model is now Parakeet Ultra, post-trained from this one, in the ONNX export of `Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx` (ADR-0010); the measurements below are of v3.
 
 Context: a speech input that runs in the browser needs a model that is
 accurate, finds the language by itself and is fast enough to show live text.
@@ -28,3 +28,9 @@ same measurement.
 - **The Web Speech API.** Rejected: Chrome sends the audio to a server.
 - **An engine interface now.** Rejected: one implementation does not show
   what the interface should be.
+- **Phonon-2 (Fermion Research).** Rejected for now: Parakeet v3 with its
+  encoder re-trained on English and packed to five values, 164 MB instead of
+  1.3 GB. It is English only, ships in its own container for MLX, Core ML and
+  native engines with no ONNX, and expanded in the browser it would hold as
+  much memory as today. Its accuracy does show that Parakeet survives
+  quantisation far below int8.

@@ -120,16 +120,18 @@ and says why. A component that cannot do that does not join the registry.
 ### Speech input
 
 The terms are in `GLOSSARY.md` (dictation, live text, final text, model
-download, engine, browser fallback) and the decisions in `docs/adr/`.
+download, model, small model, large model, engine, browser fallback) and the
+decisions in `docs/adr/`.
 
 - **One engine per page** (ADR-0001). `use-speech-to-text.ts` keeps the
   worker, the model state and the one dictation in module state, read through
   `useSyncExternalStore`; every hook of the page sees it, and a hook that
   does not dictate while another does reads `busy`.
 - **The worker owns the model**, `speech-to-text.worker.ts`: it probes the
-  browser and the cache, loads the pinned model, and transcribes one message
-  at a time. Its messages: `probe`, `load`, `transcribe` in; `probe`,
-  `progress`, `ready`, `text`, `error` out.
+  browser and the cache (and removes the files of the model before), loads
+  the pinned model, and transcribes one message at a time. Its messages:
+  `probe`, `load`, `transcribe` in; `probe`, `progress`, `ready`, `text`,
+  `error` out.
 - **Live text** (ADR-0002): a pass over the whole dictation about every
   second; past a minute the older words freeze.
 - **The download is confirmed** (ADR-0003); **desktop browsers only**
@@ -142,6 +144,10 @@ download, engine, browser fallback) and the decisions in `docs/adr/`.
   `SpeechRecognition` instead, without the worker, and reads
   `browser-fallback`; the input says the audio may leave the device. Off,
   nothing changes. The docs examples turn it on.
+- **Two models per feature** (ADR-0010, proposed): a small model as the
+  default and a large model only if it is clearly better, both benchmarked,
+  their metadata in one typed list beside the hook; the developer picks one
+  with a prop.
 - **The input is controlled.** `SpeechInput` takes `value` and
   `onChange(value)`, shows the live text at the cursor while the textarea is
   read-only, and calls `onChange` once with the final text.

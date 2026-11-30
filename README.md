@@ -35,7 +35,7 @@
     </tr>
 </table>
 
-A textarea that takes dictation: the words show at the cursor while you talk, and the final text lands there when you stop. [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) runs in Chrome, Edge, Firefox and Safari on the desktop: on the GPU through WebGPU, else on the CPU through WebAssembly, without live text. The model is about 1.3 GB, 0.7 GB for the CPU: it downloads once the reader confirms it, and stays in the browser.
+A textarea that takes dictation: the words show at the cursor while you talk, and the final text lands there when you stop. [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), moondream's post-trained [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), runs in Chrome, Edge, Firefox and Safari on the desktop: on the GPU through WebGPU, else on the CPU through WebAssembly, without live text. The model is about 1.2 GB, 0.7 GB for the CPU: it downloads once the reader confirms it, and stays in the browser.
 
 ## Sponsor aicn
 
@@ -79,7 +79,7 @@ aicn is not affiliated with shadcn/ui.
 
 ## Licenses
 
-The code is [BSD-3-Clause](LICENSE). The model is NVIDIA's, licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/): credit it on a page that uses it. parakeet.js is MIT. See [NOTICE](NOTICE).
+The code is [BSD-3-Clause](LICENSE). The model is moondream's Parakeet Ultra, based on NVIDIA's Parakeet TDT 0.6B v3, both licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/): credit it on a page that uses it. parakeet.js is MIT. See [NOTICE](NOTICE).
 
 ## Contributing
 
