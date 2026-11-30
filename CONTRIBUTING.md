@@ -87,9 +87,11 @@ pnpm docs:preview  # serve the production build
 GitHub Pages serves the site at `https://aicn.niekes.com`, from the root of
 `build/client/`; `docs:build` keeps the SPA fallback as `404.html`. The custom
 domain is set in the repository's Pages settings, with a DNS `CNAME` to
-`niekes.github.io`; there is no `CNAME` file. The docs deploy from the tag of
-every release, or by hand from the Actions tab; the `github-pages` environment
-has to allow deployments from `v*` tags.
+`niekes.github.io`; there is no `CNAME` file. The docs deploy from every merge
+into `main` until 1.0.0, from the tag of every release, or by hand from the
+Actions tab; the `github-pages` environment has to allow deployments from
+`main` and `v*` tags. Between releases the site shows `main`, whose install
+commands are unpinned.
 
 ## Releases
 
