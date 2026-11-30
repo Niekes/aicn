@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { z } from "zod"
 
-/** A model the agent runs: Qwen3 in ONNX with q4f16 weights, pinned to one revision (ADR-0008). */
+/** A model the agent runs: Qwen3 in ONNX with q4f16 weights, pinned to one revision (ADR-0010). */
 export type AgentModel = {
   /** The repository on Hugging Face. */
   repo: string

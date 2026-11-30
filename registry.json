@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
-  "name": "browser-ai",
-  "homepage": "https://github.com/niekes/browser-ai",
+  "name": "aicn",
+  "homepage": "https://github.com/niekes/aicn",
   "items": [
     {
       "name": "use-speech-to-text",
@@ -32,7 +32,7 @@
         "progress",
         "textarea",
         "utils",
-        "niekes/browser-ai/use-speech-to-text"
+        "niekes/aicn/use-speech-to-text"
       ],
       "files": [
         {
@@ -71,7 +71,7 @@
         "progress",
         "textarea",
         "utils",
-        "niekes/browser-ai/use-local-agent"
+        "niekes/aicn/use-local-agent"
       ],
       "files": [
         {

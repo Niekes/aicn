@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Benchmarks the models of the local agent (ADR-0008): 20 prompts on the
+ * Benchmarks the models of the local agent (ADR-0010): 20 prompts on the
  * task list of the Agent Chat demo, in real Chrome on this machine's GPU.
  *
  * Each prompt starts from the demo's three tasks. A prompt passes when the
@@ -23,7 +23,7 @@ import { chromium } from "@playwright/test"
 const MODELS = process.argv.slice(2)
 if (MODELS.length === 0)
   MODELS.push("onnx-community/Qwen3-0.6B-ONNX", "onnx-community/Qwen3-4B-ONNX")
-const PAGE = "http://localhost:5317/browser-ai/docs/components/agent-chat"
+const PAGE = "http://localhost:5317/docs/components/agent-chat"
 
 const day = (offset) => {
   const date = new Date()
@@ -186,7 +186,7 @@ async function benchmark(context, model) {
   }
 }
 
-const context = await chromium.launchPersistentContext(join(tmpdir(), "browser-ai-benchmark"), {
+const context = await chromium.launchPersistentContext(join(tmpdir(), "aicn-benchmark"), {
   channel: "chrome",
   headless: true,
   args: ["--enable-unsafe-webgpu", "--enable-experimental-web-platform-features"],

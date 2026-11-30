@@ -44,7 +44,7 @@ push a version tag by hand.
 
 ## The registry template
 
-`browser-ai` is a shadcn registry: its files are copied into other projects.
+`aicn` is a shadcn registry: its files are copied into other projects.
 Its template is enforced by `pnpm lint`, which runs in CI, in the Git
 pre-commit hook and in the agent hooks above.
 
@@ -53,7 +53,7 @@ pnpm verify          # the whole gate: lint and coverage
 pnpm lint            # format, lint, template, fallow
 pnpm lint:template   # naming and shape conventions
 pnpm lint:fallow     # layering, dead code, test coverage, duplication, health >= 98
-pnpm test:e2e        # the demo page in Chrome, a WAV file for the microphone
+pnpm test:e2e        # the demo page in Chrome, Edge, Firefox and WebKit
 ```
 
 ### Health and coverage
@@ -75,8 +75,9 @@ The tests drive the registry the way a page does. jsdom has no worker, no
 audio and no microphone: `tests/fakes.ts` stands in for them - `FakeWorker`
 answers the messages of the worker, `FakeNode` speaks samples into the
 recorder. The worker itself is tested with `parakeet.js` mocked. No real
-model runs in CI; the Playwright test feeds `e2e/hello.wav` as the
-microphone and answers with a fake worker.
+model runs in CI; the Playwright test dictates into the demo in Chrome,
+Edge, Firefox and WebKit (ADR-0007) and answers with a fake worker. Chrome
+and Edge hear `e2e/hello.wav`, Firefox and WebKit their own fake microphone.
 
 ### The layers
 
@@ -110,6 +111,12 @@ The rules that `scripts/check-template.mjs` enforces:
   `main` and pinned to `#v<version>` only in the release commit;
 - every npm dependency of an item names the range `package.json` gives it.
 
+### Every browser
+
+**Every component runs on the device in the current Chrome, Edge, Safari
+and Firefox on the desktop** (ADR-0007). Elsewhere it stays a plain control
+and says why. A component that cannot do that does not join the registry.
+
 ### Speech input
 
 The terms are in `GLOSSARY.md` (dictation, live text, final text, model
@@ -127,15 +134,17 @@ decisions in `docs/adr/`.
   `error` out.
 - **Live text** (ADR-0002): a pass over the whole dictation about every
   second; past a minute the older words freeze.
-- **The download is confirmed** (ADR-0003); **desktop browsers with WebGPU
-  and `shader-f16`** (ADR-0005): the worker checks the adapter, the page
-  tells it whether it is on a phone or a tablet.
+- **The download is confirmed** (ADR-0003); **desktop browsers only**
+  (ADR-0005): the page tells the worker whether it is on a phone or a
+  tablet. **On the CPU without `shader-f16`** (ADR-0008): the worker checks
+  the adapter and loads the int8 encoder on WASM instead; there is no live
+  text, one pass at the stop.
 - **The browser fallback is opt-in** (ADR-0006): with `browserFallback`,
   where the engine cannot run, the hook dictates with the browser's
   `SpeechRecognition` instead, without the worker, and reads
   `browser-fallback`; the input says the audio may leave the device. Off,
   nothing changes. The docs examples turn it on.
-- **Two models per feature** (ADR-0008, proposed): a small model as the
+- **Two models per feature** (ADR-0010, proposed): a small model as the
   default and a large model only if it is clearly better, both benchmarked,
   their metadata in one typed list beside the hook; the developer picks one
   with a prop.
@@ -146,7 +155,7 @@ decisions in `docs/adr/`.
 ### Local agent
 
 The terms are in `GLOSSARY.md` (agent, tool, tool call, step, answer) and
-the decision in ADR-0009.
+the decision in ADR-0011.
 
 - **One language model per page**, beside the speech engine:
   `use-local-agent.ts` keeps its worker, model state and conversations in
@@ -161,11 +170,11 @@ the decision in ADR-0009.
   `{ error }`, at most five steps.
 - **Tools are defined once** with `defineTool`; `webmcp` registers the same
   ones with `document.modelContext`.
-- **Two models** (ADR-0008): `AGENT_MODELS` beside the hook, Qwen3 0.6B
+- **Two models** (ADR-0010): `AGENT_MODELS` beside the hook, Qwen3 0.6B
   small and 4B large, each pinned to a revision; `scripts/benchmark-agent.mjs`
   measures them by hand in real Chrome (`pnpm benchmark:agent`, with
   `pnpm docs:dev --port 5317` running).
-- **The browser fallback** (ADR-0007): Chrome's Prompt API where the engine
+- **The browser fallback** (ADR-0009): Chrome's Prompt API where the engine
   cannot run, and until its model is downloaded; the conversation is kept in
   the engine's format, so the engine takes it over.
 
@@ -189,9 +198,11 @@ it. Keep the entry.
 
 ## Agent skills
 
+Project skills live in this repo under `.agents/skills/<name>/`, with `.claude/skills/<name>` symlinked to it, so every agent sees them. Global skills live in the home repo (`~/Developer/home/skills`, linked as `~/.agents/skills` and `~/.claude/skills`). A project skill never takes a global skill's name. This repo's skills: `new-component`.
+
 ### Issue tracker
 
-Issues live in GitHub Issues of Niekes/browser-ai, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues of Niekes/aicn, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

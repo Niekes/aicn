@@ -20,7 +20,7 @@ import { AGENT_MODELS } from "@/hooks/use-local-agent"
 <Tabs items={["CLI", "Manual"]}>
   <Tab value="CLI">
     ```package-install
-    npx shadcn@latest add niekes/browser-ai/agent-chat
+    npx shadcn@latest add niekes/aicn/agent-chat
     ```
   </Tab>
   <Tab value="Manual">
@@ -83,7 +83,7 @@ Without it, the chat says where the model cannot run, and waits for the download
 
 ## The models
 
-Two models, by role (ADR-0008): the small one by default, the large one with `model="large"`. The first chat or hook of the page picks it. The numbers come from `scripts/benchmark-agent.mjs`: 20 prompts on the demo's task list in Chrome on an Apple M-series GPU, each right only if the list ends up as asked.
+Two models, by role (ADR-0010): the small one by default, the large one with `model="large"`. The first chat or hook of the page picks it. The numbers come from `scripts/benchmark-agent.mjs`: 20 prompts on the demo's task list in Chrome on an Apple M-series GPU, each right only if the list ends up as asked.
 
 <table>
   <thead>

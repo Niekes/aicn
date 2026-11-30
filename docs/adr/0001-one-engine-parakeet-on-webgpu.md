@@ -1,6 +1,6 @@
 # One engine: Parakeet on WebGPU
 
-Status: the Web Speech API part is reopened by [ADR-0006](0006-the-browser-fallback-opt-in.md), the one-model part by [ADR-0008](0008-two-models-per-feature-benchmarked.md) (proposed). The model is now Parakeet Ultra, post-trained from this one, in the ONNX export of `Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx` (ADR-0008); the measurements below are of v3.
+Status: the Web Speech API part is reopened by [ADR-0006](0006-the-browser-fallback-opt-in.md), the one-model part by [ADR-0010](0010-two-models-per-feature-benchmarked.md) (proposed). The model is now Parakeet Ultra, post-trained from this one, in the ONNX export of `Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx` (ADR-0010); the measurements below are of v3.
 
 Context: a speech input that runs in the browser needs a model that is
 accurate, finds the language by itself and is fast enough to show live text.

@@ -39,7 +39,7 @@ function Content({ path, url }: { path: string; url: string }) {
 
   return (
     <DocsPage toc={toc}>
-      <title>{`${page.title} · browser-ai`}</title>
+      <title>{`${page.title} · aicn`}</title>
       <meta name="description" content={page.description} />
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.description}</DocsDescription>

@@ -1,28 +1,28 @@
-# Contributing to browser-ai
+# Contributing to aicn
 
-Thanks for taking the time to contribute. browser-ai is maintained by one
+Thanks for taking the time to contribute. aicn is maintained by one
 person in spare time, so every pull request that saves a day of debugging is
 worth a lot.
 
 ## Getting started
 
 ```bash
-git clone https://github.com/niekes/browser-ai.git
-cd browser-ai
+git clone https://github.com/niekes/aicn.git
+cd aicn
 pnpm install
 pnpm docs:dev
 ```
 
 Node 22, 24 or newer and pnpm are required. The docs run at
-`http://localhost:5173/browser-ai/`. To try the speech input itself you need
-a desktop browser with WebGPU and 16-bit floats (`shader-f16`): Chrome or
-Edge, or Firefox, where the live text is slower.
+`http://localhost:5173/`. To try the speech input itself you need
+a desktop browser: Chrome, Edge, Safari or Firefox. Without WebGPU and 16-bit
+floats (`shader-f16`) the model runs on the CPU, without live text.
 
 ## The checks that have to pass
 
 ```bash
 pnpm verify    # lint and coverage: the whole gate
-pnpm test:e2e  # the demo page in Chrome, with a WAV file as the microphone
+pnpm test:e2e  # the demo page in Chrome, Edge, Firefox and WebKit
 pnpm build     # typecheck + registry JSON + docs
 ```
 
@@ -70,7 +70,7 @@ runs the real model.
 
 ## Reporting bugs
 
-Open an issue with the [bug report template](https://github.com/niekes/browser-ai/issues/new/choose),
+Open an issue with the [bug report template](https://github.com/niekes/aicn/issues/new/choose),
 and name the browser, the operating system and the GPU. A reproduction is worth
 more than a description: a StackBlitz, a minimal snippet or a failing test case
 is ideal. Bugs in the transcription itself belong to
@@ -84,11 +84,12 @@ pnpm docs:build    # production build into build/client
 pnpm docs:preview  # serve the production build
 ```
 
-GitHub Pages serves the site under `/browser-ai/`, so `docs:build` moves the
-prerendered pages from `build/client/browser-ai/` to the root of
-`build/client/`, and keeps the SPA fallback as `404.html`. The docs deploy
-from the tag of every release, or by hand from the Actions tab; the
-`github-pages` environment has to allow deployments from `v*` tags.
+GitHub Pages serves the site at `https://aicn.niekes.com`, from the root of
+`build/client/`; `docs:build` keeps the SPA fallback as `404.html`. The custom
+domain is set in the repository's Pages settings, with a DNS `CNAME` to
+`niekes.github.io`; there is no `CNAME` file. The docs deploy from the tag of
+every release, or by hand from the Actions tab; the `github-pages` environment
+has to allow deployments from `v*` tags.
 
 ## Releases
 
@@ -98,9 +99,9 @@ Merging it into `main` runs the [Release workflow](.github/workflows/release.yml
 it makes a release commit beside `main` in which every dependency on this
 registry is pinned to `#v<version>`, tags it, creates the GitHub release with
 the version's notes and deploys the docs from the tag. The items can then be
-pinned with `npx shadcn add niekes/browser-ai/<item>#v<version>`.
+pinned with `npx shadcn add niekes/aicn/<item>#v<version>`.
 
 ## Support
 
-browser-ai is free and always will be. If it is useful to you and you want to
+aicn is free and always will be. If it is useful to you and you want to
 help keep it maintained, [become a sponsor](https://github.com/sponsors/niekes).

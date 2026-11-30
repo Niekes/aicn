@@ -1,7 +1,7 @@
 # One language model per page
 
 Context: the agent of `use-local-agent` runs a language model in the
-browser - Qwen3 in ONNX with 4-bit weights, 0.6B or 4B (ADR-0008) - through
+browser - Qwen3 in ONNX with 4-bit weights, 0.6B or 4B (ADR-0010) - through
 Transformers.js on WebGPU, and lets it change the page through tools that
 the page defines. A page may show more than one chat, and may dictate with
 the speech engine of ADR-0001 too. Two copies of a model this size do not
@@ -19,12 +19,12 @@ tools have to run anyway, and is written once for the engine and the
 browser fallback. The tools are defined once and registered with WebMCP
 too, if the page asks. The download is confirmed (ADR-0003), the device
 rules are those of ADR-0005, and the browser fallback - Chrome's Prompt API,
-on the device - takes over as ADR-0007 says: where the engine cannot run,
+on the device - takes over as ADR-0009 says: where the engine cannot run,
 and until its model is downloaded where it can, if Chrome's model needs no
 download of its own there. The conversation is kept in the engine's chat
 format whichever model answers, so the engine takes it over.
 
-Two models, as ADR-0008 says: Qwen3 0.6B as the small model, Qwen3 4B as
+Two models, as ADR-0010 says: Qwen3 0.6B as the small model, Qwen3 4B as
 the large one, each pinned to a revision in `AGENT_MODELS` beside the hook,
 picked with `model="small" | "large"`. A word error rate does not measure an
 agent: `scripts/benchmark-agent.mjs` runs 20 prompts on the task list of the
