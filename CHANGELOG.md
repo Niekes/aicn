@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The registry is renamed `aicn`, local-first AI components for shadcn/ui.
   Install with `npx shadcn add niekes/aicn/<item>`; the docs move to
-  <https://niekes.github.io/aicn>. GitHub redirects the old repository, not
+  <https://aicn.niekes.com>. GitHub redirects the old repository, not
   the old docs.
 - Every component runs on the device in the current Chrome, Edge, Safari and
   Firefox on the desktop (ADR-0007); the end-to-end test runs in all four.

@@ -16,7 +16,10 @@ export default defineConfig({
   testDir: "e2e",
   // A cold dev server takes a while to hydrate the demo.
   timeout: 90_000,
-  use: { baseURL: "http://localhost:5317/aicn/" },
+  // On the 2-core runner, browsers in parallel starve each other's audio clock and live passes.
+  workers: process.env.CI ? 1 : undefined,
+  retries: process.env.CI ? 2 : 0,
+  use: { baseURL: "http://localhost:5317/" },
   projects: [
     { name: "chrome", use: { ...devices["Desktop Chrome"], launchOptions: chromium } },
     {
@@ -41,7 +44,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "pnpm docs:dev --port 5317 --strictPort",
-    url: "http://localhost:5317/aicn/",
+    url: "http://localhost:5317/",
     reuseExistingServer: !process.env.CI,
   },
 })

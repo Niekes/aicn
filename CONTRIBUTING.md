@@ -14,7 +14,7 @@ pnpm docs:dev
 ```
 
 Node 22, 24 or newer and pnpm are required. The docs run at
-`http://localhost:5173/aicn/`. To try the speech input itself you need
+`http://localhost:5173/`. To try the speech input itself you need
 a desktop browser: Chrome, Edge, Safari or Firefox. Without WebGPU and 16-bit
 floats (`shader-f16`) the model runs on the CPU, without live text.
 
@@ -84,11 +84,12 @@ pnpm docs:build    # production build into build/client
 pnpm docs:preview  # serve the production build
 ```
 
-GitHub Pages serves the site under `/aicn/`, so `docs:build` moves the
-prerendered pages from `build/client/aicn/` to the root of
-`build/client/`, and keeps the SPA fallback as `404.html`. The docs deploy
-from the tag of every release, or by hand from the Actions tab; the
-`github-pages` environment has to allow deployments from `v*` tags.
+GitHub Pages serves the site at `https://aicn.niekes.com`, from the root of
+`build/client/`; `docs:build` keeps the SPA fallback as `404.html`. The custom
+domain is set in the repository's Pages settings, with a DNS `CNAME` to
+`niekes.github.io`; there is no `CNAME` file. The docs deploy from the tag of
+every release, or by hand from the Actions tab; the `github-pages` environment
+has to allow deployments from `v*` tags.
 
 ## Releases
 
