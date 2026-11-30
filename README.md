@@ -21,17 +21,17 @@
 </p>
 
 <p align="center">
-  <a href="https://niekes.github.io/aicn/docs">Docs</a> ·
-  <a href="https://niekes.github.io/aicn/docs/installation">Installation</a> ·
-  <a href="https://niekes.github.io/aicn/docs/components">Components</a> ·
-  <a href="https://niekes.github.io/aicn/docs/how-it-works">How it works</a>
+  <a href="https://aicn.niekes.com/docs">Docs</a> ·
+  <a href="https://aicn.niekes.com/docs/installation">Installation</a> ·
+  <a href="https://aicn.niekes.com/docs/components">Components</a> ·
+  <a href="https://aicn.niekes.com/docs/how-it-works">How it works</a>
 </p>
 
 ---
 
 <table>
     <tr style="background-color: #f6f8fa">
-        <td><a target="_blank" href="https://niekes.github.io/aicn/docs/components/speech-input"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/examples/speech-input-dark.gif"><img src="assets/examples/speech-input-light.gif" alt="Speech Input"></picture></a></td>
+        <td><a target="_blank" href="https://aicn.niekes.com/docs/components/speech-input"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/examples/speech-input-dark.gif"><img src="assets/examples/speech-input-light.gif" alt="Speech Input"></picture></a></td>
     </tr>
 </table>
 
@@ -73,7 +73,7 @@ npx shadcn@latest add niekes/aicn/speech-input        # the textarea that takes 
 npx shadcn@latest add niekes/aicn/use-speech-to-text  # the hook behind it, for a UI of your own
 ```
 
-Everything else lives in the [documentation](https://niekes.github.io/aicn/docs): [installation](https://niekes.github.io/aicn/docs/installation), the [components](https://niekes.github.io/aicn/docs/components) and [how it works](https://niekes.github.io/aicn/docs/how-it-works). For an AI assistant, [llms.txt](https://niekes.github.io/aicn/llms.txt) lists every page and [llms-full.txt](https://niekes.github.io/aicn/llms-full.txt) holds them all.
+Everything else lives in the [documentation](https://aicn.niekes.com/docs): [installation](https://aicn.niekes.com/docs/installation), the [components](https://aicn.niekes.com/docs/components) and [how it works](https://aicn.niekes.com/docs/how-it-works). For an AI assistant, [llms.txt](https://aicn.niekes.com/llms.txt) lists every page and [llms-full.txt](https://aicn.niekes.com/llms-full.txt) holds them all.
 
 aicn is not affiliated with shadcn/ui.
 

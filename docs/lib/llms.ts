@@ -26,7 +26,7 @@ const markdownDocs = defineDocs({
 
 export const markdownSource = loader({ source: markdownDocs.toFumadocsSource(), baseUrl: "/docs" })
 
-const site = "https://niekes.github.io/aicn"
+const site = "https://aicn.niekes.com"
 
 export const llmsText = llms(markdownSource, {
   renderPage: async (page) => {
@@ -41,7 +41,7 @@ export const llmsText = llms(markdownSource, {
   },
 })
 
-// The pages link from the root of the site, which GitHub Pages serves under /aicn.
+// The pages link from the root of the site, which is served at aicn.niekes.com.
 export function absolute(markdown: string, suffix = "") {
   return markdown.replace(/(\]\(|href=")\/docs([^)#"]*)/g, `$1${site}/docs$2${suffix}`)
 }

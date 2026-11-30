@@ -20,8 +20,8 @@ const ignorePatterns = [
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
-  // GitHub Pages serves the project under its name, the router knows it as its basename.
-  base: "/aicn/",
+  // The docs are served at the root of aicn.niekes.com.
+  base: "/",
   // The docs plugins stay out of the test run, which renders the registry on its own.
   plugins: process.env.VITEST
     ? []
