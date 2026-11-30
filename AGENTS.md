@@ -172,6 +172,8 @@ it. Keep the entry.
 
 ## Agent skills
 
+Skills are not vendored here. They live in the home repo (`~/Developer/home/skills`, linked globally as `~/.agents/skills` and `~/.claude/skills`). This repo's skills: `browser-ai-new-component`.
+
 ### Issue tracker
 
 Issues live in GitHub Issues of Niekes/aicn, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
