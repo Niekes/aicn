@@ -32,7 +32,7 @@
         "progress",
         "textarea",
         "utils",
-        "niekes/aicn/use-speech-to-text"
+        "niekes/aicn/use-speech-to-text#v0.3.0"
       ],
       "files": [
         {
@@ -71,7 +71,7 @@
         "progress",
         "textarea",
         "utils",
-        "niekes/aicn/use-local-agent"
+        "niekes/aicn/use-local-agent#v0.3.0"
       ],
       "files": [
         {
