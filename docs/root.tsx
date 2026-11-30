@@ -38,7 +38,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body className="flex min-h-screen flex-col">
         <RootProvider
           components={{ Link: TransitionLink }}
-          search={{ options: { type: "static", api: "/aicn/api/search" } }}
+          search={{ options: { type: "static", api: "/api/search" } }}
         >
           {children}
         </RootProvider>

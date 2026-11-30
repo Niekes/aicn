@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "description": "Local-first AI components for shadcn/ui: models that run in the browser. A shadcn registry.",
-  "homepage": "https://niekes.github.io/aicn/",
+  "homepage": "https://aicn.niekes.com/",
   "bugs": {
     "url": "https://github.com/Niekes/aicn/issues"
   },
@@ -24,7 +24,7 @@
     "coverage:badge": "node scripts/coverage-badge.mjs",
     "registry:build": "shadcn build",
     "docs:dev": "react-router dev",
-    "docs:build": "react-router build && mv build/client/index.html build/client/404.html && cp -R build/client/aicn/. build/client && rm -rf build/client/aicn",
+    "docs:build": "react-router build && mv build/client/__spa-fallback.html build/client/404.html",
     "docs:preview": "vp preview --outDir build/client",
     "lint:template": "node scripts/check-template.mjs",
     "lint:fallow": "fallow dead-code --ci --format ${FALLOW_FORMAT:-human} && fallow health --ci --coverage-gaps --min-score 98 --format ${FALLOW_FORMAT:-human} && fallow dupes --ci --format ${FALLOW_FORMAT:-human}",
