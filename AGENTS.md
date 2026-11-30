@@ -166,7 +166,7 @@ it. Keep the entry.
 
 ## Agent skills
 
-Skills are not vendored here. They live in the home repo (`~/Developer/home/skills`, linked globally as `~/.agents/skills` and `~/.claude/skills`). This repo's skills: `browser-ai-new-component`.
+Project skills live in this repo under `.agents/skills/<name>/`, with `.claude/skills/<name>` symlinked to it, so every agent sees them. Global skills live in the home repo (`~/Developer/home/skills`, linked as `~/.agents/skills` and `~/.claude/skills`). A project skill never takes a global skill's name. This repo's skills: `new-component`.
 
 ### Issue tracker
 
