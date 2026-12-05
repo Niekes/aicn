@@ -436,3 +436,78 @@ describe("useSpeechToText with the browser fallback", () => {
     expect(other.result.current.status).toBe("unsupported")
   })
 })
+
+describe("useSpeechToText for a wave", () => {
+  async function waving(browserFallback = false) {
+    const { useSpeechToText } = await load()
+    const onFinal = vi.fn()
+    const hook = renderHook(() => useSpeechToText({ onFinal, browserFallback, wave: true }))
+    return { ...hook, onFinal }
+  }
+
+  it("follows how loud the reader speaks and lies flat in silence", async () => {
+    vi.useFakeTimers()
+    const { result, onFinal } = await waving()
+    expect(result.current.level()).toBe(0)
+    FakeWorker.last.reply({ type: "probe", supported: true, cached: true, live: true })
+    await act(async () => result.current.start())
+    FakeWorker.last.reply({ type: "ready" })
+    await act(async () => {})
+
+    act(() => FakeNode.last.speak(1))
+    expect(result.current.level()).toBe(1)
+    act(() => FakeNode.last.port.onmessage?.({ data: new Float32Array(128) }))
+    expect(result.current.level()).toBe(0)
+
+    // No live text on the GPU either: one pass, at the stop.
+    act(() => vi.advanceTimersByTime(3000))
+    expect(FakeWorker.last.sent.map((m) => m.type)).toEqual(["probe", "load"])
+    act(() => FakeNode.last.speak(1))
+    act(() => result.current.stop())
+    expect(result.current.level()).toBe(0)
+    const last = FakeWorker.last.sent.at(-1)!
+    FakeWorker.last.reply({ type: "text", id: last.id, text: "Hi.", words: [] })
+    expect(onFinal).toHaveBeenCalledWith("Hi.")
+    vi.useRealTimers()
+  })
+
+  it("hears the loudness beside the browser's speech recognition", async () => {
+    vi.stubGlobal("webkitSpeechRecognition", FakeRecognition)
+    const { result } = await waving(true)
+    FakeWorker.last.reply({ type: "probe", supported: false, cached: false, live: true })
+    await act(async () => result.current.start())
+    act(() => FakeNode.last.speak(1))
+    expect(result.current.level()).toBe(1)
+
+    act(() => result.current.stop())
+    FakeRecognition.last.end()
+    expect(track.stop).toHaveBeenCalled()
+    expect(result.current.level()).toBe(0)
+  })
+
+  it("lets go of a meter that opened after the browser stopped listening", async () => {
+    vi.stubGlobal("webkitSpeechRecognition", FakeRecognition)
+    const { result } = await waving(true)
+    FakeWorker.last.reply({ type: "probe", supported: false, cached: false, live: true })
+    act(() => result.current.start())
+    act(() => result.current.cancel())
+    await act(async () => {})
+    expect(track.stop).toHaveBeenCalled()
+  })
+
+  it("keeps the browser's recognition without a microphone for the meter", async () => {
+    vi.stubGlobal("webkitSpeechRecognition", FakeRecognition)
+    const { result, onFinal } = await waving(true)
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (Macintosh)",
+      maxTouchPoints: 0,
+      mediaDevices: { getUserMedia: async () => Promise.reject(new Error("denied")) },
+    })
+    FakeWorker.last.reply({ type: "probe", supported: false, cached: false, live: true })
+    await act(async () => result.current.start())
+    FakeRecognition.last.hear("Hello.")
+    FakeRecognition.last.end()
+    expect(onFinal).toHaveBeenCalledWith("Hello.")
+    expect(result.current.level()).toBe(0)
+  })
+})

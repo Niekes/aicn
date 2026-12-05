@@ -1,6 +1,13 @@
 "use client"
 
-import { useRef, useState, type ComponentProps } from "react"
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type KeyboardEvent,
+  type RefObject,
+} from "react"
 import { LoaderCircle, Mic, Square } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -151,7 +158,8 @@ function Status({
 function useDictation(
   value: string,
   onChange: (value: string) => void,
-  browserFallback: boolean | undefined
+  browserFallback: boolean | undefined,
+  wave: boolean
 ) {
   const textarea = useRef<HTMLTextAreaElement>(null)
   const [anchor, setAnchor] = useState({ start: value.length, end: value.length, browser: false })
@@ -165,9 +173,11 @@ function useDictation(
       })
     },
     browserFallback,
+    wave,
   })
   const dictating = speech.status === "recording" || speech.status === "finishing"
-  const shown = dictating ? insertAtCursor(value, anchor.start, anchor.end, speech.liveText) : null
+  const shown =
+    dictating && !wave ? insertAtCursor(value, anchor.start, anchor.end, speech.liveText) : null
 
   function start() {
     setAnchor({
@@ -178,49 +188,54 @@ function useDictation(
     speech.start()
   }
 
+  // Escape belongs to the dictation here, not to a dialog around the input.
+  function escape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || !(dictating || speech.status === "loading")) return
+    event.stopPropagation()
+    speech.cancel()
+  }
+
   return {
     textarea,
     speech,
     dictating,
     shown: shown?.value ?? value,
     start,
+    escape,
     viaBrowser: dictating && anchor.browser,
   }
 }
 
-/**
- * A textarea that takes dictation: the mic button records, the words show as they are spoken,
- * and the final text lands at the cursor. Speech recognition runs in the browser.
- */
-export function SpeechInput({
+/** Draws a dictation in place of the live text, over the bottom of the textarea. */
+export type Wave = ComponentType<{
+  field: RefObject<HTMLTextAreaElement | null>
+  level: () => number
+}>
+
+/** The input of `SpeechInput` and `SpeechWaveInput`: with a `wave`, it shows no live text. */
+export function DictationInput({
   value,
   onChange,
   browserFallback,
   className,
+  wave: Wave,
   ...props
-}: SpeechInputProps) {
-  const { textarea, speech, dictating, shown, start, viaBrowser } = useDictation(
+}: SpeechInputProps & { wave?: Wave }) {
+  const { textarea, speech, dictating, shown, start, escape, viaBrowser } = useDictation(
     value,
     onChange,
-    browserFallback
+    browserFallback,
+    !!Wave
   )
   const [asking, setAsking] = useState(false)
   const { status } = speech
+  const live = speech.live && !Wave
 
   const mic = () =>
     status === "recording" ? speech.stop() : status === "not-downloaded" ? setAsking(true) : start()
 
   return (
-    <div
-      data-slot="speech-input"
-      className="flex flex-col gap-2"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !(dictating || status === "loading")) return
-        // Escape belongs to the dictation here, not to a dialog around the input.
-        event.stopPropagation()
-        speech.cancel()
-      }}
-    >
+    <div data-slot="speech-input" className="flex flex-col gap-2" onKeyDown={escape}>
       <div className="relative">
         <Textarea
           {...props}
@@ -231,6 +246,7 @@ export function SpeechInput({
           className={cn("pr-12", className)}
         />
         <MicButton status={status} disabled={props.disabled} onClick={mic} />
+        {dictating && Wave && <Wave field={textarea} level={speech.level} />}
       </div>
       {asking && status === "not-downloaded" ? (
         <DownloadPrompt
@@ -244,8 +260,16 @@ export function SpeechInput({
       ) : status === "downloading" ? (
         <DownloadProgress progress={speech.progress} />
       ) : (
-        <Status status={status} error={speech.error} browser={viaBrowser} live={speech.live} />
+        <Status status={status} error={speech.error} browser={viaBrowser} live={live} />
       )}
     </div>
   )
+}
+
+/**
+ * A textarea that takes dictation: the mic button records, the words show as they are spoken,
+ * and the final text lands at the cursor. Speech recognition runs in the browser.
+ */
+export function SpeechInput(props: SpeechInputProps) {
+  return <DictationInput {...props} />
 }

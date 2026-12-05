@@ -1,0 +1,66 @@
+---
+title: Speech Wave Input
+description: A textarea that takes dictation, with a wave that follows your voice instead of live text.
+---
+
+import SpeechWaveInputDemo from "@/docs/examples/speech-wave-input-demo"
+
+<Tabs items={["Preview", "Code"]}>
+  <Tab value="Preview">
+    <SpeechWaveInputDemo />
+  </Tab>
+  <Tab value="Code">
+    <include>../../examples/speech-wave-input-demo.tsx</include>
+  </Tab>
+</Tabs>
+
+## Installation
+
+<Tabs items={["CLI", "Manual"]}>
+  <Tab value="CLI">
+    ```package-install
+    npx shadcn@latest add niekes/aicn/speech-wave-input
+    ```
+  </Tab>
+  <Tab value="Manual">
+    Add [Speech Input](/docs/components/speech-input) first, then install the dependency:
+
+    ```package-install
+    npm install siriwave@2.4.0
+    ```
+
+    Copy this code into `components/ui/speech-wave-input.tsx`:
+
+    <include>../../../registry/new-york/ui/speech-wave-input.tsx</include>
+
+    Update the import paths to match your project setup.
+
+  </Tab>
+</Tabs>
+
+## Usage
+
+It works like [Speech Input](/docs/components/speech-input), and takes the same props. While you speak, a wave at the bottom of the textarea follows how loud you are and lies flat in silence; the text comes once, when you stop. As no text is transcribed while you speak, the model only works at the stop.
+
+```tsx
+<SpeechWaveInput value={message} onChange={setMessage} />
+```
+
+The three curves take the theme's `--chart-1` to `--chart-3`. Set `--wave-1` to `--wave-3` on the input or on any parent to change them, with any CSS color:
+
+```tsx
+<SpeechWaveInput
+  value={message}
+  onChange={setMessage}
+  className="[--wave-1:var(--color-sky-500)] [--wave-2:var(--color-violet-500)] [--wave-3:var(--color-pink-500)]"
+/>
+```
+
+On a dark background the curves glow into each other over a white base line; on a light one they are painted over each other. With reduced motion the curves grow and shrink but do not travel. With `browserFallback`, the input opens a second stream of the microphone that measures the loudness only.
+
+## API Reference
+
+<auto-type-table
+  path="../../../registry/new-york/ui/speech-wave-input.tsx"
+  name="SpeechWaveInputProps"
+/>

@@ -37,6 +37,10 @@ export default defineConfig({
         replacement: here("registry/new-york/ui/speech-input.tsx"),
       },
       {
+        find: "@/components/ui/speech-wave-input",
+        replacement: here("registry/new-york/ui/speech-wave-input.tsx"),
+      },
+      {
         find: "@/hooks/use-speech-to-text",
         replacement: here("registry/new-york/hooks/use-speech-to-text.ts"),
       },

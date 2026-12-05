@@ -1,5 +1,12 @@
 {
   "title": "Components",
   "root": true,
-  "pages": ["index", "speech-input", "use-speech-to-text", "agent-chat", "use-local-agent"]
+  "pages": [
+    "index",
+    "speech-input",
+    "speech-wave-input",
+    "use-speech-to-text",
+    "agent-chat",
+    "use-local-agent"
+  ]
 }

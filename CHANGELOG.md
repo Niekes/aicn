@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `speech-wave-input`, `SpeechWaveInput`: a speech input without live text.
+  While you speak, a wave (siriwave's iOS 9 style) follows how loud you are,
+  in `--wave-1` to `--wave-3` or the theme's chart colors; the text comes
+  once, at the stop. `useSpeechToText` takes `wave` for it, which skips the
+  passes while recording, and returns `level`, the loudness from 0 to 1.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
