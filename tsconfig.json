@@ -14,6 +14,7 @@
     "types": ["node", "vite/client"],
     "paths": {
       "@/components/ui/speech-input": ["./registry/new-york/ui/speech-input.tsx"],
+      "@/components/ui/speech-wave-input": ["./registry/new-york/ui/speech-wave-input.tsx"],
       "@/hooks/use-speech-to-text": ["./registry/new-york/hooks/use-speech-to-text.ts"],
       "@/components/ui/agent-chat": ["./registry/new-york/ui/agent-chat.tsx"],
       "@/hooks/use-local-agent": ["./registry/new-york/hooks/use-local-agent.ts"],

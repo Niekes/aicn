@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 
 /** Where the engine of the page and the dictation of an input stand. */
 export type SpeechToTextStatus =
@@ -104,6 +104,19 @@ let pass = 0
 let passStarted = 0
 let passSeconds = 0
 let timer: ReturnType<typeof setTimeout> | undefined
+// A dictation for a wave: no live text, and the loudness heard even beside the browser fallback.
+let waving = false
+let loudness = 0
+// Loudness in decibels, as level meters show it: -50 dB and below is silence, -20 dB is full.
+const SILENT_DB = -50
+const FULL_DB = -20
+
+function measure(chunk: Float32Array) {
+  let sum = 0
+  for (const sample of chunk) sum += sample * sample
+  const db = 10 * Math.log10(sum / chunk.length)
+  loudness = Math.min(1, Math.max(0, (db - SILENT_DB) / (FULL_DB - SILENT_DB)))
+}
 
 const join = (...parts: string[]) => parts.filter(Boolean).join(" ")
 
@@ -178,13 +191,14 @@ async function begin(owner: string, callback: (text: string) => void) {
     const close = await openMic((chunk) => {
       chunks.push(chunk)
       samples += chunk.length
+      measure(chunk)
     })
     // Stopped or cancelled while the browser asked for the microphone.
     if (shared.dictation?.owner !== owner || shared.dictation.phase !== "recording") return close()
     closeMic = close
     // shortcut: without live text one pass at the stop covers the whole dictation, unfrozen; a
     // dictation of many minutes on the CPU waits long for it: pass in windows if readers do that.
-    if (shared.live) timer = setTimeout(transcribe, PASS_MS)
+    if (shared.live && !waving) timer = setTimeout(transcribe, PASS_MS)
   } catch {
     end()
     update({ error: NO_MIC })
@@ -238,14 +252,21 @@ function listen(owner: string, callback: (text: string) => void) {
   try {
     current.start()
   } catch (error) {
-    failed((error as Error).name)
+    return failed((error as Error).name)
   }
+  // The browser's recognition keeps its audio: a second stream measures the loudness only.
+  if (waving)
+    openMic(measure).then(
+      (close) => (recognition === current ? (closeMic = close) : close()),
+      () => {}
+    )
 }
 
 function releaseMic() {
   clearTimeout(timer)
   closeMic?.()
   closeMic = undefined
+  loudness = 0
   const listening = recognition
   recognition = undefined
   listening?.abort()
@@ -306,8 +327,14 @@ function load() {
   worker?.postMessage({ type: "load" })
 }
 
-function start(owner: string, callback: (text: string) => void, browserFallback: boolean) {
+function start(
+  owner: string,
+  callback: (text: string) => void,
+  browserFallback: boolean,
+  wave: boolean
+) {
   if (shared.dictation || pending) return
+  waving = wave
   if (statusOf(shared, owner, browserFallback) === "browser-fallback")
     return listen(owner, callback)
   if (shared.engine === "ready") return begin(owner, callback)
@@ -350,6 +377,12 @@ export type UseSpeechToTextOptions = {
    * @defaultValue false
    */
   browserFallback?: boolean
+  /**
+   * Shows a wave instead of live text: no passes while the reader speaks, one at the stop, and
+   * `level` follows the microphone with the browser's speech recognition too.
+   * @defaultValue false
+   */
+  wave?: boolean
 }
 
 export type UseSpeechToTextResult = {
@@ -365,6 +398,8 @@ export type UseSpeechToTextResult = {
   downloadSize: number
   /** What went wrong last, if anything. */
   error?: string
+  /** How loud this input's dictation is right now, from 0 to 1: read it on every frame. */
+  level: () => number
   /** Starts the one-time model download, once the user confirmed it. */
   download: () => void
   /** Starts a dictation, loading the downloaded model first if needed. */
@@ -383,6 +418,7 @@ export type UseSpeechToTextResult = {
 export function useSpeechToText({
   onFinal,
   browserFallback = false,
+  wave = false,
 }: UseSpeechToTextOptions): UseSpeechToTextResult {
   const owner = useId()
   // The final text goes to the callback of the latest render, not of the one that started.
@@ -393,6 +429,11 @@ export function useSpeechToText({
   // An input that goes away takes its dictation along, and the microphone with it.
   useEffect(() => () => cancel(owner), [owner])
   const state = useSyncExternalStore(subscribe, snapshot, snapshot)
+  // Flat once stopped, though the meter beside the browser's recognition still hears.
+  const level = useCallback(
+    () => (statusOf(shared, owner, browserFallback) === "recording" ? loudness : 0),
+    [owner, browserFallback]
+  )
 
   return {
     status: statusOf(state, owner, browserFallback),
@@ -401,8 +442,9 @@ export function useSpeechToText({
     live: state.live,
     downloadSize: state.size,
     error: state.error,
+    level,
     download: load,
-    start: () => void start(owner, (text) => final.current(text), browserFallback),
+    start: () => void start(owner, (text) => final.current(text), browserFallback, wave),
     stop: () => stop(owner),
     cancel: () => cancel(owner),
   }

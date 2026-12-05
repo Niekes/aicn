@@ -121,7 +121,7 @@ and says why. A component that cannot do that does not join the registry.
 ### Speech input
 
 The terms are in `GLOSSARY.md` (dictation, live text, final text, model
-download, model, small model, large model, engine, browser fallback) and the
+download, model, small model, large model, engine, browser fallback, wave) and the
 decisions in `docs/adr/`.
 
 - **One engine per page** (ADR-0001). `use-speech-to-text.ts` keeps the
@@ -152,6 +152,11 @@ decisions in `docs/adr/`.
 - **The input is controlled.** `SpeechInput` takes `value` and
   `onChange(value)`, shows the live text at the cursor while the textarea is
   read-only, and calls `onChange` once with the final text.
+- **The wave input** (`speech-wave-input`) is `SpeechInput` without live
+  text: both render `DictationInput`, and with a `wave` the hook makes no
+  passes while recording and `level` follows the microphone - beside the
+  browser fallback through a second stream. siriwave draws the wave in
+  `--wave-1..3`, else `--chart-1..3`.
 
 ### Local agent
 

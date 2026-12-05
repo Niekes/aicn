@@ -20,6 +20,11 @@ The text after the last pass, when the dictation is stopped. It replaces the
 live text and becomes part of the input's value.
 _Avoid_: result, transcript, committed text
 
+**Wave**:
+The animation of the reader's voice during a dictation, shown in place of the
+live text; it follows how loud the reader speaks and lies flat in silence.
+_Avoid_: waveform, visualizer, Siri wave
+
 **Model download**:
 The one-time loading of the model into the browser's cache, which the reader
 confirms before it starts.
