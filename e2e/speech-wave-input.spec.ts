@@ -13,9 +13,14 @@ test("shows a wave while dictating and puts the final text in the demo", async (
   await mic.click()
   await page.getByRole("button", { name: "Download" }).click()
   await page.getByRole("button", { name: "Start dictation" }).click()
-  await expect(page.locator("[data-slot=speech-wave] canvas")).toBeVisible()
+  // The wave moves once the microphone is heard: a slow fake microphone takes its time.
+  const drawn = () =>
+    page.locator("[data-slot=speech-wave] canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height)
+      return data.some((value, index) => index % 4 === 3 && value > 0)
+    })
+  await expect.poll(drawn, { timeout: 15_000 }).toBe(true)
   // No live text: the field keeps its text while the reader speaks.
-  await page.waitForTimeout(1500)
   await expect(field).toHaveValue("Note:")
 
   await page.getByRole("button", { name: "Stop dictation" }).click()
