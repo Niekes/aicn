@@ -32,6 +32,9 @@ function curves(field: HTMLElement) {
   }
 }
 
+// siriwave's ios9 curves fill about a third of their height at amplitude 1: speech fills it.
+const GAIN = 3
+
 // Draws the wave into the strip and follows the level on every frame, until the cleanup.
 function follow(strip: HTMLElement, field: HTMLElement, level: () => number) {
   // shortcut: the wave keeps the strip's width from the start; resize it if readers resize.
@@ -44,7 +47,7 @@ function follow(strip: HTMLElement, field: HTMLElement, level: () => number) {
     ...curves(field),
   })
   let frame = requestAnimationFrame(function step() {
-    wave.setAmplitude(level())
+    wave.setAmplitude(level() * GAIN)
     frame = requestAnimationFrame(step)
   })
   return () => {
@@ -67,7 +70,7 @@ function Wave({
       ref={strip}
       aria-hidden
       data-slot="speech-wave"
-      className="pointer-events-none absolute inset-x-3 bottom-1 h-12"
+      className="pointer-events-none absolute inset-x-3 bottom-1 h-16"
     />
   )
 }
@@ -78,5 +81,5 @@ function Wave({
  * The curves take `--wave-1` to `--wave-3`, else `--chart-1` to `--chart-3`.
  */
 export function SpeechWaveInput({ className, ...props }: SpeechWaveInputProps) {
-  return <DictationInput {...props} className={cn("pb-14", className)} wave={Wave} />
+  return <DictationInput {...props} className={cn("pb-18", className)} wave={Wave} />
 }

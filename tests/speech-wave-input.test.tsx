@@ -101,7 +101,7 @@ describe("SpeechWaveInput", () => {
 
     act(() => FakeNode.last.speak(1))
     act(() => vi.advanceTimersToNextFrame())
-    expect(wave.amplitude).toBe(1)
+    expect(wave.amplitude).toBe(3)
     // No pass while the reader speaks.
     act(() => vi.advanceTimersByTime(3000))
     expect(worker.sent.map((m) => m.type)).toEqual(["probe", "load"])

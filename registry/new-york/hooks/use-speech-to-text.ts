@@ -107,13 +107,15 @@ let timer: ReturnType<typeof setTimeout> | undefined
 // A dictation for a wave: no live text, and the loudness heard even beside the browser fallback.
 let waving = false
 let loudness = 0
-// Speech is quiet as samples go: an RMS of 0.1 already fills the wave.
-const LOUDNESS_GAIN = 10
+// Loudness in decibels, as level meters show it: -50 dB and below is silence, -20 dB is full.
+const SILENT_DB = -50
+const FULL_DB = -20
 
 function measure(chunk: Float32Array) {
   let sum = 0
   for (const sample of chunk) sum += sample * sample
-  loudness = Math.min(1, Math.sqrt(sum / chunk.length) * LOUDNESS_GAIN)
+  const db = 10 * Math.log10(sum / chunk.length)
+  loudness = Math.min(1, Math.max(0, (db - SILENT_DB) / (FULL_DB - SILENT_DB)))
 }
 
 const join = (...parts: string[]) => parts.filter(Boolean).join(" ")
