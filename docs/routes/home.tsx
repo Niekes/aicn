@@ -9,7 +9,6 @@ import {
 import { HomeLayout } from "fumadocs-ui/layouts/home"
 import { Link } from "react-router"
 
-import SpeechInputDemo from "@/docs/examples/speech-input-demo"
 import { baseOptions } from "@/docs/lib/layout"
 
 export function meta() {
@@ -72,9 +71,6 @@ export default function Home() {
             Local-first AI components for shadcn/ui. The model runs in the browser: nothing leaves
             the machine.
           </p>
-          <div className="mb-8 text-left">
-            <SpeechInputDemo />
-          </div>
           <InstallBar />
           <div className="flex flex-wrap justify-center gap-3">
             <Link
