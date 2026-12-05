@@ -21,7 +21,7 @@ export function meta() {
   ]
 }
 
-const add = "shadcn@latest add niekes/aicn/speech-input"
+const add = "shadcn@latest add niekes/aicn/speech-input#v0.4.0"
 const commands = {
   npm: `npx ${add}`,
   pnpm: `pnpm dlx ${add}`,
