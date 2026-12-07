@@ -1,0 +1,57 @@
+---
+title: Offline
+description: Serve the speech engine's runtime from your own site, so a dictation works offline and contacts no CDN.
+---
+
+The model comes from Hugging Face, once, and stays in the browser ([How it works](/docs/how-it-works#the-model-download)). The WebAssembly of the ONNX runtime that runs it does not: parakeet.js fetches it from the jsDelivr CDN on every load. To have Hugging Face as the only other host a dictation contacts, and to let it work offline, serve that file from your own site.
+
+## Serve the runtime yourself
+
+The default build of onnxruntime-web fetches one file, `ort-wasm-simd-threaded.jsep.wasm` (15–30 MB). Import it as a URL in `speech-to-text.worker.ts`, and hand that URL to the runtime before the model loads. With Vite:
+
+```ts title="hooks/speech-to-text.worker.ts"
+// The engine's WebAssembly from this site, not jsDelivr.
+import ortWasm from "onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url"
+
+async function load() {
+  const [{ getModelFile, fromUrls }, ort] = await Promise.all([
+    import("parakeet.js"),
+    import("onnxruntime-web"),
+  ])
+  ort.env.wasm.wasmPaths = { wasm: ortWasm }
+  // ...as before
+}
+```
+
+Install `onnxruntime-web` at the version parakeet.js depends on, so the file and the runtime match. Another bundler imports the file as an asset URL its own way.
+
+Vite finds `onnxruntime-web` and `parakeet.js` only once the worker starts, and reloads the page in development then. List them so it does not:
+
+```ts title="vite.config.ts"
+export default defineConfig({
+  optimizeDeps: { include: ["onnxruntime-web", "parakeet.js"] },
+})
+```
+
+## Offline, with a service worker
+
+A service worker that precaches the whole app would put the 15–30 MB runtime into every first visit. Leave it out of the precache, and cache it at its first use instead: after one dictation online, dictation works offline. With [vite-plugin-pwa](https://vite-pwa-org.netlify.app/):
+
+```ts title="vite.config.ts"
+VitePWA({
+  workbox: {
+    globPatterns: ["**/*.{js,css,html,wasm}"],
+    globIgnores: ["**/ort-wasm-*.wasm"],
+    runtimeCaching: [
+      {
+        urlPattern: /\/ort-wasm-[^/]*\.wasm$/,
+        handler: "CacheFirst",
+        // One file only: an update of the runtime replaces it instead of adding to it.
+        options: { cacheName: "speech-engine", expiration: { maxEntries: 1 } },
+      },
+    ],
+  },
+})
+```
+
+The model is not the service worker's: parakeet.js keeps it in IndexedDB.

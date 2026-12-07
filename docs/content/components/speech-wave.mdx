@@ -1,0 +1,55 @@
+---
+title: Speech Wave
+description: A wave that follows your voice while you dictate, for an input of your own.
+---
+
+import SpeechWaveDemo from "@/docs/examples/speech-wave-demo"
+
+<Tabs items={["Preview", "Code"]}>
+  <Tab value="Preview">
+    <SpeechWaveDemo />
+  </Tab>
+  <Tab value="Code">
+    <include>../../examples/speech-wave-demo.tsx</include>
+  </Tab>
+</Tabs>
+
+## Installation
+
+<Tabs items={["CLI", "Manual"]}>
+  <Tab value="CLI">
+    ```package-install
+    npx shadcn@latest add niekes/aicn/speech-wave
+    ```
+  </Tab>
+  <Tab value="Manual">
+    ```package-install
+    npm install siriwave@2.4.0
+    ```
+
+    Copy this code into `components/ui/speech-wave.tsx`:
+
+    <include>../../../registry/new-york/ui/speech-wave.tsx</include>
+
+    Update the import paths to match your project setup.
+
+  </Tab>
+</Tabs>
+
+## Usage
+
+[Speech Wave Input](/docs/components/speech-wave-input) draws it over a textarea. For a dictation UI of your own - a button, a pill, a field of another kind - render it with the `level` of [useSpeechToText](/docs/components/use-speech-to-text) while the hook records. Pass `wave: true` to the hook so it does not transcribe while the reader speaks.
+
+```tsx
+const speech = useSpeechToText({ onFinal: append, wave: true })
+
+{
+  speech.status === "recording" && <SpeechWave level={speech.level} className="h-10 w-52" />
+}
+```
+
+The wave takes the size you give it and keeps its width from the start. The three curves take the theme's `--chart-1` to `--chart-3`; set `--wave-1` to `--wave-3` on the wave or on any parent to change them, or pass `colors`, a ref to another element to read them from. On a dark background (`--background`) the curves glow into each other over a white base line; on a light one they are painted over each other. With reduced motion the curves grow and shrink but do not travel.
+
+## API Reference
+
+<auto-type-table path="../../../registry/new-york/ui/speech-wave.tsx" name="SpeechWaveProps" />

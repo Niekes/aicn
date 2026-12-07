@@ -155,8 +155,13 @@ decisions in `docs/adr/`.
 - **The wave input** (`speech-wave-input`) is `SpeechInput` without live
   text: both render `DictationInput`, and with a `wave` the hook makes no
   passes while recording and `level` follows the microphone - beside the
-  browser fallback through a second stream. siriwave draws the wave in
-  `--wave-1..3`, else `--chart-1..3`.
+  browser fallback through a second stream. The wave is its own item
+  (`speech-wave`), which any dictation UI can use with `level`: siriwave
+  draws it in `--wave-1..3`, else `--chart-1..3`, read from the wave or from
+  the element `colors` points to (the textarea, in the wave input).
+- **The microphone opens first.** A dictation is `opening` until the
+  browser's microphone runs, which may wait for the reader's permission; a
+  stop or a cancel then drops it, and a refusal after that is no error.
 
 ### Local agent
 

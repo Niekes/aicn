@@ -5,6 +5,7 @@
     "index",
     "speech-input",
     "speech-wave-input",
+    "speech-wave",
     "use-speech-to-text",
     "agent-chat",
     "use-local-agent"

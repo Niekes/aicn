@@ -57,6 +57,7 @@ const speech = useSpeechToText({ onFinal: (text) => append(text) })
 | `loading`          | The model loads from the cache.                                                                                                                                    |
 | `ready`            | `start()` records.                                                                                                                                                 |
 | `busy`             | Another input dictates.                                                                                                                                            |
+| `opening`          | This hook dictates, and the browser opens the microphone; it may be asking the reader for permission. `stop()` or `cancel()` drops the dictation.                  |
 | `recording`        | This hook dictates; `liveText` shows what was said so far, if `live`. On the CPU it is not: the text comes when the dictation stops.                               |
 | `finishing`        | The last pass runs; `onFinal` receives the final text.                                                                                                             |
 
@@ -64,7 +65,7 @@ const speech = useSpeechToText({ onFinal: (text) => append(text) })
 
 `live` says whether the text shows while the user speaks: on the CPU it does not, and the text comes when the dictation stops - say so while recording. `downloadSize` is the size of the model download in bytes, to name before `download()`: about 1.2 GB for the GPU, 0.7 GB for the CPU.
 
-`error` names what went wrong last - a download that broke off, a microphone the browser refused - while the status goes back to where the reader can try again.
+`error` names what went wrong last - a download that broke off, a microphone the browser refused - while the status goes back to where the reader can try again. Its `code` tells the cases apart, to translate them: `no-mic`, `recognition-off` and `recognition-failed` (the browser fallback), `engine-failed` (a download, a load or a pass of the model, with the engine's own `message`). Its `message` is in English, to show as is.
 
 ## API Reference
 

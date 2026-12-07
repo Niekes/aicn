@@ -13,18 +13,26 @@ export type SpeechToTextStatus =
   | "loading"
   | "ready"
   | "busy"
+  // The browser is still opening the microphone; it may be asking the reader for permission.
+  | "opening"
   | "recording"
   | "finishing"
+
+/** What went wrong: `code` to tell the cases apart or translate them, `message` to show as is. */
+export type SpeechToTextError = {
+  code: "no-mic" | "recognition-off" | "recognition-failed" | "engine-failed"
+  message: string
+}
 
 // The engine of the page, shared by every input that dictates: one worker, one model.
 type EngineStatus = Exclude<
   SpeechToTextStatus,
-  "browser-fallback" | "busy" | "recording" | "finishing"
+  "browser-fallback" | "busy" | "opening" | "recording" | "finishing"
 >
 
 type Dictation = {
   owner: string
-  phase: "recording" | "finishing"
+  phase: "opening" | "recording" | "finishing"
   liveText: string
 }
 
@@ -35,7 +43,7 @@ type Shared = {
   live: boolean
   // The size of the model download in bytes.
   size: number
-  error?: string
+  error?: SpeechToTextError
   dictation?: Dictation
 }
 
@@ -65,7 +73,7 @@ function browserRecognition() {
 }
 
 const RATE = 16000
-const NO_MIC = "The microphone is not available."
+const NO_MIC: SpeechToTextError = { code: "no-mic", message: "The microphone is not available." }
 // The live text is transcribed anew about every second.
 const PASS_MS = 1000
 // Past a minute of audio the older text freezes; the last seconds stay live.
@@ -186,7 +194,7 @@ async function begin(owner: string, callback: (text: string) => void) {
   samples = 0
   frozenText = ""
   frozenAt = 0
-  update({ error: undefined, dictation: { owner, phase: "recording", liveText: "" } })
+  update({ error: undefined, dictation: { owner, phase: "opening", liveText: "" } })
   try {
     const close = await openMic((chunk) => {
       chunks.push(chunk)
@@ -194,12 +202,16 @@ async function begin(owner: string, callback: (text: string) => void) {
       measure(chunk)
     })
     // Stopped or cancelled while the browser asked for the microphone.
-    if (shared.dictation?.owner !== owner || shared.dictation.phase !== "recording") return close()
+    const dictation = shared.dictation
+    if (dictation?.owner !== owner || dictation.phase !== "opening") return close()
     closeMic = close
+    update({ dictation: { ...dictation, phase: "recording" } })
     // shortcut: without live text one pass at the stop covers the whole dictation, unfrozen; a
     // dictation of many minutes on the CPU waits long for it: pass in windows if readers do that.
     if (shared.live && !waving) timer = setTimeout(transcribe, PASS_MS)
   } catch {
+    // A refusal after the reader dropped this dictation is no news.
+    if (shared.dictation?.owner !== owner || shared.dictation.phase !== "opening") return
     end()
     update({ error: NO_MIC })
   }
@@ -208,16 +220,22 @@ async function begin(owner: string, callback: (text: string) => void) {
 // The browser fallback: the browser's own speech recognition hears the dictation instead.
 let recognition: Recognition | undefined
 // What the browser's errors mean to the reader; "no-speech" and "aborted" end like a stop.
-const RECOGNITION_ERRORS: Record<string, string> = {
+const RECOGNITION_ERRORS: Record<string, SpeechToTextError> = {
   "not-allowed": NO_MIC,
   "audio-capture": NO_MIC,
-  "service-not-allowed": "The browser's speech recognition is turned off on this device.",
+  "service-not-allowed": {
+    code: "recognition-off",
+    message: "The browser's speech recognition is turned off on this device.",
+  },
 }
 
 function failed(error: string) {
   end()
   update({
-    error: RECOGNITION_ERRORS[error] ?? `The browser's speech recognition failed (${error}).`,
+    error: RECOGNITION_ERRORS[error] ?? {
+      code: "recognition-failed",
+      message: `The browser's speech recognition failed (${error}).`,
+    },
   })
 }
 
@@ -292,7 +310,10 @@ function received({ data }: MessageEvent) {
     pending = undefined
     if (shared.dictation) end()
     // Back to where it stood, so the reader can try again.
-    update({ engine: FALLBACK[shared.engine] ?? shared.engine, error: data.message })
+    update({
+      engine: FALLBACK[shared.engine] ?? shared.engine,
+      error: { code: "engine-failed", message: data.message },
+    })
   } else {
     heard(data)
   }
@@ -323,7 +344,12 @@ function subscribe(listener: () => void) {
 }
 
 function load() {
-  update({ engine: shared.engine === "downloaded" ? "loading" : "downloading", progress: 0 })
+  // A retry starts without the last error, so the same error again is news.
+  update({
+    engine: shared.engine === "downloaded" ? "loading" : "downloading",
+    progress: 0,
+    error: undefined,
+  })
   worker?.postMessage({ type: "load" })
 }
 
@@ -345,7 +371,8 @@ function start(
 
 function stop(owner: string) {
   const dictation = shared.dictation
-  if (dictation?.owner !== owner || dictation.phase !== "recording") return
+  // A stop while the microphone opens drops the dictation.
+  if (dictation?.owner !== owner || dictation.phase === "finishing") return
   // Nothing was recorded while the browser still asked for the microphone.
   if (!closeMic && !recognition) return end()
   update({ dictation: { ...dictation, phase: "finishing" } })
@@ -396,8 +423,8 @@ export type UseSpeechToTextResult = {
   live: boolean
   /** The size of the one-time model download, in bytes. */
   downloadSize: number
-  /** What went wrong last, if anything. */
-  error?: string
+  /** What went wrong last, if anything: a `code` to translate, and a `message` in English. */
+  error?: SpeechToTextError
   /** How loud this input's dictation is right now, from 0 to 1: read it on every frame. */
   level: () => number
   /** Starts the one-time model download, once the user confirmed it. */

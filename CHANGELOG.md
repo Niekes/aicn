@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `speech-wave`, `SpeechWave`: the wave of Speech Wave Input on its own, for
+  a dictation UI of your own; Speech Wave Input uses it (#24).
+- `useSpeechToText` reports `opening` while the browser opens the microphone
+  and may ask the reader for it; a stop or a cancel then drops the dictation.
+  Speech Input waits with a spinner and says so (#21).
+- A guide to serving the speech runtime from your own site, offline (#23).
+
+### Changed
+
+- **Breaking:** `useSpeechToText`'s `error` is `{ code, message }`, with
+  `code` one of `no-mic`, `recognition-off`, `recognition-failed` and
+  `engine-failed`, so a page can translate it (#22).
+- The workers declare the `self` they use instead of referencing the
+  webworker lib, which clashes with the DOM lib of a project that
+  typechecks them with the rest of its code (#25).
+
+### Fixed
+
+- A microphone refused after the reader cancelled reports no error (#21).
+- A retry of the download or the load clears the last error (#21).
+
 ## [0.4.0] - 2026-12-05
 
 ### Added

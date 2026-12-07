@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 import type {
   InterruptableStoppingCriteria,
   Message,
@@ -7,7 +6,12 @@ import type {
   ProgressInfo,
 } from "@huggingface/transformers"
 
-declare const self: DedicatedWorkerGlobalScope
+// The worker scope, as far as this file uses it: the webworker lib clashes with the DOM lib of a
+// project that typechecks its workers with the rest of its code.
+declare const self: {
+  postMessage(message: unknown): void
+  onmessage: (event: MessageEvent) => void
+}
 
 // Weights in 4 bits, the rest in 16-bit floats, on the GPU.
 const SETUP = { dtype: "q4f16", device: "webgpu" } as const
