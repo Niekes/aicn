@@ -32,7 +32,7 @@
         "progress",
         "textarea",
         "utils",
-        "niekes/aicn/use-speech-to-text"
+        "niekes/aicn/use-speech-to-text#v0.5.1"
       ],
       "files": [
         {
@@ -62,7 +62,7 @@
       "type": "registry:ui",
       "title": "Speech Wave Input",
       "description": "A textarea that takes dictation without live text: a wave follows your voice, and the final text lands at the cursor when you stop.",
-      "registryDependencies": ["utils", "niekes/aicn/speech-input", "niekes/aicn/speech-wave"],
+      "registryDependencies": ["utils", "niekes/aicn/speech-input#v0.5.1", "niekes/aicn/speech-wave#v0.5.1"],
       "files": [
         {
           "path": "registry/new-york/ui/speech-wave-input.tsx",
@@ -100,7 +100,7 @@
         "progress",
         "textarea",
         "utils",
-        "niekes/aicn/use-local-agent"
+        "niekes/aicn/use-local-agent#v0.5.1"
       ],
       "files": [
         {
