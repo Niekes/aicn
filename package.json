@@ -15,7 +15,7 @@
   },
   "type": "module",
   "scripts": {
-    "typecheck": "react-router typegen && tsc --noEmit",
+    "typecheck": "react-router typegen && tsc --noEmit && tsc --noEmit -p tsconfig.registry.json",
     "build": "pnpm typecheck && pnpm registry:build && pnpm docs:build",
     "test": "vp test run",
     "test:watch": "vp test",

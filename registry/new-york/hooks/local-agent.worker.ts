@@ -83,7 +83,7 @@ async function generate(id: number, messages: Message[], tools: object[]) {
     max_new_tokens: MAX_TOKENS,
     do_sample: false,
     streamer,
-    stopping_criteria: stopping,
+    stopping_criteria: stopping!,
   })
   self.postMessage({ type: "done", id })
 }

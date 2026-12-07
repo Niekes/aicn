@@ -122,7 +122,7 @@ function Status({
 }: {
   status: LocalAgentStatus
   browser: boolean
-  error?: string
+  error?: string | undefined
 }) {
   const message = error ?? (browser ? BROWSER_NOTICE : NOTICE[status])
   return message ? (

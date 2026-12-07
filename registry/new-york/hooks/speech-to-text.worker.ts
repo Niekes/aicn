@@ -114,7 +114,7 @@ async function load() {
   const urls: string[] = []
   for (const [subfolder, file] of setup.files)
     urls.push(await getModelFile(REPO, file, { revision: REVISION, subfolder, progress }))
-  const [encoderUrl, decoderUrl, tokenizerUrl] = urls
+  const [encoderUrl, decoderUrl, tokenizerUrl] = urls as [string, string, string]
   model = await fromUrls({ encoderUrl, decoderUrl, tokenizerUrl, backend: setup.backend })
   // The first pass compiles the shaders: it runs now, not on the first word.
   await model.transcribe(new Float32Array(16000), 16000)

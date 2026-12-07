@@ -41,7 +41,7 @@ export type SpeechInputProps = Omit<ComponentProps<"textarea">, "value" | "onCha
    * the browser has one. It need not run on the device: the audio may go to the browser's maker.
    * @defaultValue false
    */
-  browserFallback?: boolean
+  browserFallback?: boolean | undefined
 }
 
 const NOTICE: Partial<Record<SpeechToTextStatus, string>> = {
@@ -100,7 +100,7 @@ function MicButton({
   onClick,
 }: {
   status: SpeechToTextStatus
-  disabled?: boolean
+  disabled?: boolean | undefined
   onClick: () => void
 }) {
   const recording = status === "recording"
@@ -140,7 +140,7 @@ function Status({
   live,
 }: {
   status: SpeechToTextStatus
-  error?: string
+  error?: string | undefined
   browser: boolean
   live: boolean
 }) {
