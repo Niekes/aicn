@@ -98,20 +98,26 @@ type Shared = {
   engine: EngineStatus
   nano: Nano
   progress: number
-  error?: string
+  error?: string | undefined
   // The hook whose conversation runs; one at a time on the page.
-  running?: string
+  running?: string | undefined
   chats: Record<string, AgentMessage[]>
 }
 
-type Call = { callId?: string; name: string; arguments: unknown }
-type Result = { callId?: string; name: string; content: string; result?: unknown; error?: string }
+type Call = { callId?: string | undefined; name: string; arguments: unknown }
+type Result = {
+  callId?: string | undefined
+  name: string
+  content: string
+  result?: unknown
+  error?: string
+}
 type Reply = { answer: string; calls: Call[] }
 type Input = { text: string } | { results: Result[] }
 type Turn = {
   owner: string
   tools: AgentTool[]
-  instructions?: string
+  instructions?: string | undefined
   browser: boolean
   signal: AbortSignal
   onText: (answer: string) => void
@@ -171,10 +177,10 @@ function parse(raw: string): Reply {
   const text = raw.replace(THINK, "")
   const calls = Array.from(text.matchAll(CALL), ([, body]) => {
     try {
-      const { name, arguments: input } = JSON.parse(body)
+      const { name, arguments: input } = JSON.parse(body!)
       return { name: String(name), arguments: input }
     } catch {
-      return { name: "", arguments: body.trim() }
+      return { name: "", arguments: body!.trim() }
     }
   })
   return { answer: text.replace(CALL, "").trim(), calls }
@@ -244,7 +250,7 @@ const sessions = new Map<string, Session>()
 
 function toolResponse({ callId, name, result, error }: Result) {
   const { LanguageModelToolSuccess, LanguageModelToolError } = globalThis as unknown as Record<
-    string,
+    "LanguageModelToolSuccess" | "LanguageModelToolError",
     ToolResponse
   >
   const value =
@@ -576,7 +582,7 @@ export type UseLocalAgentOptions = {
    * The agent's role, at the start of its system prompt.
    * @defaultValue "You control a web page through tools."
    */
-  instructions?: string
+  instructions?: string | undefined
   /**
    * The model, by role, from `AGENT_MODELS`; the first hook of the page picks it.
    * @defaultValue "small"
@@ -607,7 +613,7 @@ export type UseLocalAgentResult = {
   /** The conversation so far: messages, answers and tool calls. */
   messages: AgentMessage[]
   /** What went wrong last, if anything. */
-  error?: string
+  error?: string | undefined
   /** Starts the one-time download of the engine's model - or the browser's, where the engine
    * cannot run - once the user confirmed it. */
   download: () => void

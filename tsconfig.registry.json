@@ -1,0 +1,9 @@
+{
+  // The registry's files under the strictest flags a project may set, as brief does.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["registry"]
+}

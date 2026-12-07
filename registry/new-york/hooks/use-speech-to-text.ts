@@ -43,8 +43,8 @@ type Shared = {
   live: boolean
   // The size of the model download in bytes.
   size: number
-  error?: SpeechToTextError
-  dictation?: Dictation
+  error?: SpeechToTextError | undefined
+  dictation?: Dictation | undefined
 }
 
 type Word = { text: string; start: number; end: number }
@@ -154,7 +154,7 @@ function freeze(words: Word[], seconds: number) {
   const kept = words.findIndex((word) => word.end > seconds - LIVE_TAIL_S)
   const frozen = kept === -1 ? words : words.slice(0, kept)
   frozenText = join(frozenText, frozen.map((word) => word.text).join(" "))
-  frozenAt += Math.round((kept === -1 ? seconds - LIVE_TAIL_S : words[kept].start) * RATE)
+  frozenAt += Math.round((kept === -1 ? seconds - LIVE_TAIL_S : words[kept]!.start) * RATE)
 }
 
 function heard(data: { id: number; text: string; words: Word[] }) {
@@ -250,7 +250,7 @@ function listen(owner: string, callback: (text: string) => void) {
   current.interimResults = true
   current.onresult = ({ results }) => {
     if (recognition !== current) return
-    const liveText = join(...Array.from(results, (result) => result[0].transcript.trim()))
+    const liveText = join(...Array.from(results, (result) => result[0]!.transcript.trim()))
     update({ dictation: { ...shared.dictation!, liveText } })
   }
   // After a cancel, recognition is no longer current: the "aborted" that follows is ignored.
@@ -403,7 +403,7 @@ export type UseSpeechToTextOptions = {
    * the browser has one. It need not run on the device: the audio may go to the browser's maker.
    * @defaultValue false
    */
-  browserFallback?: boolean
+  browserFallback?: boolean | undefined
   /**
    * Shows a wave instead of live text: no passes while the reader speaks, one at the stop, and
    * `level` follows the microphone with the browser's speech recognition too.
@@ -424,7 +424,7 @@ export type UseSpeechToTextResult = {
   /** The size of the one-time model download, in bytes. */
   downloadSize: number
   /** What went wrong last, if anything: a `code` to translate, and a `message` in English. */
-  error?: SpeechToTextError
+  error?: SpeechToTextError | undefined
   /** How loud this input's dictation is right now, from 0 to 1: read it on every frame. */
   level: () => number
   /** Starts the one-time model download, once the user confirmed it. */
