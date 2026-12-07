@@ -25,6 +25,12 @@ The animation of the reader's voice during a dictation, shown in place of the
 live text; it follows how loud the reader speaks and lies flat in silence.
 _Avoid_: waveform, visualizer, Siri wave
 
+**Waiting for the microphone**:
+The start of a dictation while the browser opens the microphone and may ask
+the reader for permission; nothing is recorded yet, and stopping it drops the
+dictation.
+_Avoid_: permission prompt, connecting
+
 **Model download**:
 The one-time loading of the model into the browser's cache, which the reader
 confirms before it starts.

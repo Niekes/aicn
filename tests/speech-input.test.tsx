@@ -168,6 +168,17 @@ describe("SpeechInput", () => {
     expect(mic().getAttribute("aria-label")).toBe("Start dictation")
   })
 
+  it("waits for the microphone, and cancels with Escape meanwhile", async () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => new Promise(() => {}) } })
+    const { worker, field } = await mount("Hello")
+    await dictate(worker, field, 5)
+    expect(screen.getByRole("status").textContent).toBe("Waiting for the microphone…")
+    expect(mic().hasAttribute("disabled")).toBe(true)
+    fireEvent.keyDown(field, { key: "Escape" })
+    expect(mic().getAttribute("aria-label")).toBe("Start dictation")
+    expect(mic().hasAttribute("disabled")).toBe(false)
+  })
+
   it("says why it cannot dictate in this browser", async () => {
     const { worker } = await mount()
     worker.reply({ type: "probe", supported: false, cached: false, live: true })

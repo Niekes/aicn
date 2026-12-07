@@ -97,3 +97,49 @@ export function stubLanguageModel(availability = "available") {
   vi.stubGlobal("LanguageModelToolError", class extends ToolResponse {})
   return { create, session }
 }
+
+// siriwave draws on a canvas, which jsdom lacks: the tests see what it was asked to draw.
+export const waves: FakeSiriWave[] = []
+export class FakeSiriWave {
+  amplitude = 1
+  disposed = false
+  constructor(public options: Record<string, unknown>) {
+    waves.push(this)
+  }
+  setAmplitude(value: number) {
+    this.amplitude = value
+  }
+  dispose() {
+    this.disposed = true
+  }
+}
+
+// The canvas that turns a CSS color into "r,g,b": here, a lookup of the colors the tests use.
+const PIXELS: Record<string, number[]> = {
+  black: [0, 0, 0],
+  white: [255, 255, 255],
+  red: [255, 0, 0],
+  lime: [0, 255, 0],
+  blue: [0, 0, 255],
+  "oklch(0.7 0.1 240)": [0, 160, 230],
+}
+export function stubCanvas() {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+    const context = {
+      fillStyle: "",
+      fillRect() {},
+      getImageData: () => ({ data: new Uint8ClampedArray([...PIXELS[context.fillStyle], 255]) }),
+    }
+    return context as never
+  })
+}
+
+// A page with a dark or light background and the chart colors red, lime and blue.
+export function theme(background: string, reducedMotion = false) {
+  const root = document.documentElement.style
+  root.setProperty("--background", background)
+  root.setProperty("--chart-1", "red")
+  root.setProperty("--chart-2", "lime")
+  root.setProperty("--chart-3", "blue")
+  vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }))
+}

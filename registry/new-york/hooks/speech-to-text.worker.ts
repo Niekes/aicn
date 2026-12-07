@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 import type { ParakeetModel } from "parakeet.js"
 
 // Parakeet Ultra (CC-BY-4.0, moondream, from NVIDIA's Parakeet TDT 0.6B v3) in ONNX, pinned to
@@ -34,7 +33,12 @@ const RETIRED = [
   "vocab.txt",
 ].map((file) => cacheKey(...V3, "", file))
 
-declare const self: DedicatedWorkerGlobalScope
+// The worker scope, as far as this file uses it: the webworker lib clashes with the DOM lib of a
+// project that typechecks its workers with the rest of its code.
+declare const self: {
+  postMessage(message: unknown): void
+  onmessage: (event: MessageEvent) => void
+}
 
 let model: ParakeetModel | undefined
 // One message at a time: a session of the model runs one transcription at once.

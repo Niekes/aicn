@@ -43,12 +43,26 @@
       "categories": ["ai", "speech", "forms"]
     },
     {
+      "name": "speech-wave",
+      "type": "registry:ui",
+      "title": "Speech Wave",
+      "description": "A wave that follows the reader's voice while they dictate, for any input of your own.",
+      "dependencies": ["siriwave@2.4.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/new-york/ui/speech-wave.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "categories": ["ai", "speech"]
+    },
+    {
       "name": "speech-wave-input",
       "type": "registry:ui",
       "title": "Speech Wave Input",
       "description": "A textarea that takes dictation without live text: a wave follows your voice, and the final text lands at the cursor when you stop.",
-      "dependencies": ["siriwave@2.4.0"],
-      "registryDependencies": ["utils", "niekes/aicn/speech-input"],
+      "registryDependencies": ["utils", "niekes/aicn/speech-input", "niekes/aicn/speech-wave"],
       "files": [
         {
           "path": "registry/new-york/ui/speech-wave-input.tsx",

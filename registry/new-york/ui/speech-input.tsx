@@ -49,6 +49,7 @@ const NOTICE: Partial<Record<SpeechToTextStatus, string>> = {
   "browser-fallback":
     "Dictation uses this browser's speech recognition: the audio may leave this device.",
   loading: "Loading the speech model…",
+  opening: "Waiting for the microphone…",
   recording: "Listening… Click the microphone to stop, press Escape to cancel.",
   finishing: "Transcribing…",
 }
@@ -64,6 +65,9 @@ const MIC_ON = new Set<SpeechToTextStatus>([
   "browser-fallback",
   "recording",
 ])
+
+// A dictation on its way: Escape drops it, and the mic waits.
+const STARTING = new Set<SpeechToTextStatus>(["loading", "opening"])
 
 function DownloadPrompt({
   size,
@@ -100,7 +104,7 @@ function MicButton({
   onClick: () => void
 }) {
   const recording = status === "recording"
-  const busy = status === "finishing" || status === "loading"
+  const busy = status === "finishing" || STARTING.has(status)
   return (
     <Button
       type="button"
@@ -190,7 +194,7 @@ function useDictation(
 
   // Escape belongs to the dictation here, not to a dialog around the input.
   function escape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !(dictating || speech.status === "loading")) return
+    if (event.key !== "Escape" || !(dictating || STARTING.has(speech.status))) return
     event.stopPropagation()
     speech.cancel()
   }
@@ -260,7 +264,7 @@ export function DictationInput({
       ) : status === "downloading" ? (
         <DownloadProgress progress={speech.progress} />
       ) : (
-        <Status status={status} error={speech.error} browser={viaBrowser} live={live} />
+        <Status status={status} error={speech.error?.message} browser={viaBrowser} live={live} />
       )}
     </div>
   )
