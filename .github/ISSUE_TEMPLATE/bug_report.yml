@@ -31,7 +31,7 @@ body:
     attributes:
       label: Registry item and version
       description: The item you installed and the tag or commit, if you pinned one.
-      placeholder: niekes/aicn/speech-input#v0.5.1
+      placeholder: niekes/aicn/speech-input#v0.5.2
     validations:
       required: true
 
