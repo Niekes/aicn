@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The speech worker passes the React hooks lint rule, which read its store
+  callback, `use`, as React's `use()` (#31).
+
 ## [0.5.1] - 2026-12-07
 
 ### Fixed

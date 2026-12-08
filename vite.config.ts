@@ -88,6 +88,7 @@ export default defineConfig({
           "react/purity": "error",
           "react/immutability": "error",
           "react/set-state-in-effect": "error",
+          "react/rules-of-hooks": "error",
         },
       },
       // `act` of React returns a thenable even for a synchronous callback.
