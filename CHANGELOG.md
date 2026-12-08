@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-08
+
 ### Fixed
 
 - The speech worker passes the React hooks lint rule, which read its store
