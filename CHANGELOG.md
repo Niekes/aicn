@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The browser fallback no longer hangs in `finishing` when the browser never
+  ends after a stop, as iOS Safari may: after 3 s it hands over the text heard
+  so far, or reports `recognition-failed` if it heard nothing (#34).
+
 ## [0.5.2] - 2026-12-08
 
 ### Fixed
