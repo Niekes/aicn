@@ -61,7 +61,7 @@ const speech = useSpeechToText({ onFinal: (text) => append(text) })
 | `recording`        | This hook dictates; `liveText` shows what was said so far, if `live`. On the CPU it is not: the text comes when the dictation stops.                               |
 | `finishing`        | The last pass runs; `onFinal` receives the final text.                                                                                                             |
 
-`browserFallback: true` turns on the [browser fallback](/docs/how-it-works#the-browser-fallback): where the model cannot run, the browser's own speech recognition dictates, and the audio may leave the device. It is off by default.
+`browserFallback: true` turns on the [browser fallback](/docs/how-it-works#the-browser-fallback): where the model cannot run, the browser's own speech recognition dictates, and the audio may leave the device. It is off by default. A browser that has not ended 3 s after a stop - iOS Safari may not - is given up: `onFinal` receives the text heard so far, or, if it heard nothing, `error` is `recognition-failed`.
 
 `live` says whether the text shows while the user speaks: on the CPU it does not, and the text comes when the dictation stops - say so while recording. `downloadSize` is the size of the model download in bytes, to name before `download()`: about 1.2 GB for the GPU, 0.7 GB for the CPU.
 
